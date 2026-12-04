@@ -13,11 +13,10 @@
 - 检索约定：命中 record 时比对环境快照与当前环境；不符或无法确认 → 仅作模式参考，不作本机可复现依据。
 - 迁移：当前 library 的 record 回填环境行。
 
-### 导入导出接口（拟）
+### 导入导出（已定形态，不落地为 mem.mjs 子命令）
 
-- `okf import`：反向把 OKF v0.2 bundle 导入为 mnemo 条目（`okf export` 已有，0.2.1 提供）。
-- 可选：`mem pack/unpack`（把 library 打包成 zip / 从 zip 恢复），与既有分发流程对齐。
-- 范围待确认后再动工。
+- 原则：**反复性/库生命周期能力 → mem.mjs 子命令；一次性/任务性能力 → record+skill 热插拔对**。
+- `okf export` 留在 mem.mjs（持续互操作能力）；wiki 迁移（dsh-wiki → mnemo）是一次性任务，以「结构解析 record + 导入 skill」成对交付；skill 按判据决定是否生成一次性脚本，脚本不进分发。
 
 ### record 与 skill 的边界（已完成 2026-12-04）
 
