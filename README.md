@@ -1,6 +1,13 @@
-# memory 最小可用模板 · mnemo 0.4.2
+# memory 最小可用模板 · mnemo 0.4.3
 
-一个不依赖任何运行时、不依赖外部服务的记忆系统骨架：**条目就是 markdown 文件**，索引与反链由脚本生成，规则由三条 decision 定义。
+这是一个给 agent 用的记忆系统（纯文件 + 零依赖脚本）。
+下载后把下面这句发给你的 agent：
+
+> 读 mnemo 包内 README 的「接入 DSH」四步并逐条执行。
+
+---
+
+一个不依赖任何运行时、不依赖外部服务的记忆系统骨架：条目就是 markdown 文件，索引与反链由脚本生成，规则由 `memory/decisions/` 的 decision 与 `memory/cat/` 的注册表定义。
 
 ## 里面有什么
 
