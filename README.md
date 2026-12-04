@@ -1,4 +1,4 @@
-# memory 最小可用模板 · mnemo 0.4.1
+# memory 最小可用模板 · mnemo 0.4.2
 
 一个不依赖任何运行时、不依赖外部服务的记忆系统骨架：**条目就是 markdown 文件**，索引与反链由脚本生成，规则由三条 decision 定义。
 
@@ -66,6 +66,7 @@ node mem.mjs delete memory "旧记录" --force             # 软删除到 .trash
 node mem.mjs restore memory "旧记录"                    # 从回收站恢复
 node mem.mjs trash  memory                              # 列出回收站
 node mem.mjs okf   memory ../okf-bundle                 # 导出 OKF v0.2 bundle（非空需 --force）
+node mem.mjs skills sync  .                             # 安装仓库技能到本机技能根（check 只读比对）
 ```
 
 详细说明以 `--help` 为准（它跟代码同文件，不会不同步）。README 只列最常用的几条。
@@ -84,7 +85,7 @@ node mem.mjs okf memory ./okf-bundle     # 导出全部概念 + 根 index.md（o
 
 1. **解压**：推荐放到工作区根——`memory/`、`mem.mjs` 与 `AGENTS.md` 同级；放子目录时改片段里的路径。**解压方式**：Windows 用 `tar -xf 包.zip`（bsdtar，中文文件名可靠）或资源管理器；避免 PowerShell 5.1 的 `Expand-Archive`——它对含中文文件名的 zip 报「路径中具有非法字符」。
 2. **并入契约**：把 `AGENTS.fragment.md` 的「契约片段」并入工作区根 `AGENTS.md`（每会话注入的唯一通道）；重复安装先查重。
-3. **装技能**：把 `skills/mnemo-check/` 整个文件夹复制进技能根——项目级 `<工作区>/.dsh/skills/` 或用户级 `~/.dsh/skills/`（热加载，无需重启）。
+3. **装技能**：`node mem.mjs skills sync .` 把 `skills/` 全部技能（`mnemo-check` 只读验收、`mnemo-process-review` 按需流程回检）安装进技能根——项目级 `<工作区>/.dsh/skills/` 或用户级 `~/.dsh/skills/`（热加载，无需重启）；也可手工复制文件夹。
 4. **验证**：`node mem.mjs audit memory` 0 硬问题，且 AGENTS.md 含 `## memory（mnemo）` 段。
 
 mnemo 自身不依赖任何插件：契约走 AGENTS.md、流程走 skill（`mnemo-check`）、数据与规则正文走 `memory/` 条目。
@@ -96,6 +97,7 @@ mnemo 自身不依赖任何插件：契约走 AGENTS.md、流程走 skill（`mne
 3. 全局检索 0 命中不算结束：降级重试最多 2 轮（去词 → 短词/单 tag），仍不足才回答并说明搜过哪些词
 4. 回答须注明依据来源（目录 / 全局）与依据类型（decision / ref / record / advisory / note）
 5. **环境降级**：命中 record 时比对正文「环境：」快照与当前环境；不符或无法确认 → 仅作模式参考，不作本机可复现依据
+6. **元语言约定**：正文示例/提及链接写法用行内代码或全角括号，不裸写（裸写 `[[链接]]` 会被 audit 当死链）
 
 ## 不在本模板范围
 

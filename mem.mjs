@@ -645,7 +645,8 @@ mem.mjs — mnemo 最小工具（零依赖，Node >= 18）
 
   skills  <sync|check> <repo_root> [skill_root]
       把仓库 skills/<名字>/SKILL.md 安装到本机 skill 根（默认 ~/.dsh/skills）。
-      sync 复制缺失/漂移项（漂移需 --force 覆盖）；check 只读比对，漂移退出码 1。
+      sync 复制缺失/漂移项（漂移需 --force 覆盖）；check 只读比对，漂移退出码 1，
+      另按 cat/系统参数「技能数量上限」提示超限。
       技能名取 frontmatter 的 name（与文件夹名无关）；仓库是权威源，本机是安装位。
 
   --help, -h, 无参数
@@ -680,6 +681,8 @@ audit 检查项：
   node mem.mjs rename  ./memory "新决策" "更好的名字"
   node mem.mjs delete  ./memory "旧记录" --force
   node mem.mjs restore ./memory "旧记录"
+
+退出码：0 正常；1 audit 硬错误 / skills check 漂移；2 未知子命令 / 用法错误。
 `;
 
 // ---------- main ----------
