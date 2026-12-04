@@ -505,6 +505,10 @@ function cmdSkills(root, mode, skillRoot) {
   }
   if (!skills.length) { console.log("skills/ 下没有技能（<名字>/SKILL.md）"); return; }
   let drift = 0;
+  if (mode === "check") {
+    const cap = Number(loadParams(join(root, "memory"))["技能数量上限"]) || 30;
+    if (skills.length > cap) console.log(`  技能数 ${skills.length} 超过上限 ${cap}（考虑清理或调高 cat/系统参数.md）`);
+  }
   for (const s of skills) {
     const target = join(dest, s.name, "SKILL.md");
     const same = existsSync(target) && readFileSync(target, "utf8") === readFileSync(s.file, "utf8");

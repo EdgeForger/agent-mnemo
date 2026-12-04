@@ -22,6 +22,7 @@
 ### record 与 skill 的边界（已完成 2026-12-04）
 
 - 规则：**skill = 可复用操作流程**（会再做才写）；**record = 历史事实**（发生过就写）。skill 引用 record（「背景见 [[…]]」，分发版用文本标题避免死链），不复制内容；skill 不作为记忆条目。
+- 派生与撰写：不做 record→skill 的机械自动派生；skill 由 agent 撰写，写入门槛走 `审核级别`（`skill 新建/覆盖`，默认强制确认，全免审模式下可自建）；数量上限入 `系统参数`（`技能数量上限`，默认 30）。
 - 一致性：新增 `mem skills sync/check` 子命令——仓库 `skills/` 为权威源、本机 skill 根为安装位，复制 + 逐字比对；多机一致性 = clone → sync。提炼是人工动作，不做 record→skill 自动生成。
 - 交付：skill 模板加「相关记录」节；规范补「record 与 skill 的边界」段；`mnemo-check` 示范引用。
 
