@@ -312,9 +312,14 @@ function cmdAudit(root) {
     if (e.fm.env && !titles.has(e.fm.env)) problems.push(`[env 指针悬空] ${e.fm.title} → ${e.fm.env}`);
   }
   let dangling = 0;
+  const META_WORDS = ["链接", "标题", "正文", "类型", "域"];
   for (const e of entries) for (const l of linksIn(e.body)) {
     if (/[<>]/.test(l)) continue;
-    if (!titles.has(l)) { dangling++; problems.push(`[死链] ${e.fm.title} → ${l}`); }
+    if (!titles.has(l)) {
+      dangling++;
+      const hint = META_WORDS.includes(l) ? "（疑似元语言示例：请用行内代码或全角括号，见规范「元语言约定」）" : "";
+      problems.push(`[死链] ${e.fm.title} → ${l}${hint}`);
+    }
   }
 
   // 严重度路由：按 cat/检查级别.md 覆盖默认（硬/软/关）
