@@ -9,6 +9,7 @@
 - **OKF/BM 兼容测试**：以 Basic Memory 的 `bm okf check` 作第三方符合性验证（BM 为 AGPL，仅测试互操作，不复制其代码）。
 - **跨机共用库的接入技能**：把双端共用同一 mnemo 私有库的配置链沉淀为 skill（各端 SSH 公钥、拉取/推送纪律、Windows 端 git 固定姿势 `-c http.sslBackend=openssl -c credential.helper= -c credential.interactive=false`）；底稿为工作库 advisory「跨机使用同一个 mnemo 库的配置案例」。
 - **record 修订机制**：写成规则——「原地覆盖 vs 新增修正条目」的判据（事实修正且旧文无独立价值时原地覆盖，需要保留判断过程时另起条目并标 `superseded-by`）；依据 2026-12-04 GCM 根因修正案例。
+- **接入 WorkBuddy**：按「接入 agent」四步适配腾讯 WorkBuddy（Code IDE / CLI）：契约并入其工作区规则文件（是否兼容 `AGENTS.md` 待实测）、技能装进项目级 `.codebuddy/skills/`（SKILL.md 目录形制，兼容 OpenClaw 生态）、四步全部通过后输出同款完成信号「已完成mnemo加载，我现在有记忆功能了。」。
 
 ### 补充清单（原 advisory「mnemo 演进清单」；小改进，随 patch 或 0.5 发）
 
