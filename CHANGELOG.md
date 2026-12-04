@@ -13,6 +13,12 @@
 - 检索约定：命中 record 时比对环境快照与当前环境；不符或无法确认 → 仅作模式参考，不作本机可复现依据。
 - 迁移：当前 library 的 record 回填环境行。
 
+### 导入导出接口（拟）
+
+- `okf import`：反向把 OKF v0.2 bundle 导入为 mnemo 条目（`okf export` 已有，0.2.1 提供）。
+- 可选：`mem pack/unpack`（把 library 打包成 zip / 从 zip 恢复），与既有分发流程对齐。
+- 范围待确认后再动工。
+
 ### record 与 skill 的边界
 
 - 规则：**skill = 可复用操作流程**（怎么写、怎么验收）；**record = 发生过什么**（历史事实）。skill 引用 record（「背景见 [[…]]」），不复制 record 内容；skill 不作为记忆条目。
