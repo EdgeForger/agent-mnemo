@@ -233,7 +233,10 @@ function cmdAudit(root) {
   const missingDirs = reg.map(r => r.dir).filter(d => !existsSync(join(root, d)));
   if (missingDirs.length) problems.push(`[缺目录] ${missingDirs.join(" / ")}（跑一次 index 可补建）`);
   for (const d of readdirSync(root, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name)) {
-    if (!dirs.has(d)) problems.push(`[未知目录] ${d}（未在 cat/types.md 注册，工具不会扫描它）`);
+    if (!dirs.has(d)) {
+      if (d === "skills") problems.push(`[未知目录] skills（skills/ 应与 memory/ 平级；audit 应对 memory/ 运行）`);
+      else problems.push(`[未知目录] ${d}（未在 cat/types.md 注册，工具不会扫描它）`);
+    }
   }
 
   const domains = new Set(registeredDomains(root));
