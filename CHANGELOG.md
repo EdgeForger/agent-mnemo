@@ -8,6 +8,19 @@
 - **自清理机制**：`mem gc`（默认 dry-run）报告 `.trash` 过期项、长期未改、空笔记、可归档 superseded 链；`--apply` 按 `cat/系统参数.md`（回收站保留天数、长期未改天数）执行，删除走回收站；与审核级别联动（全免审可自行 gc）。
 - **OKF/BM 兼容测试**：以 Basic Memory 的 `bm okf check` 作第三方符合性验证（BM 为 AGPL，仅测试互操作，不复制其代码）。
 
+### 补充清单（原 advisory「mnemo 演进清单」；小改进，随 patch 或 0.5 发）
+
+- `back --all` 单条目内重复链接去重（不同条目仍各计一次）。
+- audit 增 `superseded-by` 目标存在性检查（悬空取代链）。
+- audit 提示未登记 frontmatter 字段（拼写错误如 `sumary:` 静默失效）。
+- audit 空笔记检查（正文只剩 `add` 占位句）。
+- audit 长期未改检查（`created` 超 N 天提示复查；参数已在 `cat/系统参数.md` 预留）。
+- `search` 字段过滤（`type:` / `domain:` / `tag:` 语法）。
+- `.trash` 清空入口（并入 gc）。
+- 写操作与 git 衔接：`add/rename/delete` 后提示提交（随 git 同步一起做）。
+- smoke test：各子命令回归脚本。
+- 已定不做（防反复讨论）：permalink 字段、生成物保护区。
+
 ## 0.6.0（规划）
 
 - **英文版发布**：英文格式分发包；确认问句沿用类型标识符（`ref`/`cat` 括注届时定）。
