@@ -1,4 +1,4 @@
-# memory 最小可用模板 · mnemo 0.4.3
+# memory 最小可用模板 · mnemo 0.4.4
 
 这是一个给 agent 用的记忆系统（纯文件 + 零依赖脚本）。
 下载后把下面这句发给你的 agent：
@@ -17,7 +17,7 @@ memory/
   refs/        现状事实（空）
   records/     操作记录（空）
   advisory/    方法与经验（空）
-  notes/       未定型的随手记（空）
+  notes/       未定型的笔记（空）
   cat/         五个注册表：域列表 + types + 审核级别 + 检查级别 + 系统参数
   logs/        只追加
 mem.mjs        零依赖脚本：index / audit / search / view / back / add / rename / delete / restore / trash / okf
