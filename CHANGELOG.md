@@ -4,7 +4,7 @@
 
 ## 0.3.0（开发中）
 
-范围：两条「记录层」问题。环境记录已完成；record 与 skill 边界待做。
+范围：记录层 + 导入导出。环境记录、record/skill 边界已完成；导入导出接口待确认范围。
 
 ### 环境记录（已完成 2026-12-04）
 
@@ -19,9 +19,10 @@
 - 可选：`mem pack/unpack`（把 library 打包成 zip / 从 zip 恢复），与既有分发流程对齐。
 - 范围待确认后再动工。
 
-### record 与 skill 的边界
+### record 与 skill 的边界（已完成 2026-12-04）
 
-- 规则：**skill = 可复用操作流程**（怎么写、怎么验收）；**record = 发生过什么**（历史事实）。skill 引用 record（「背景见 [[…]]」），不复制 record 内容；skill 不作为记忆条目。
+- 规则：**skill = 可复用操作流程**（会再做才写）；**record = 历史事实**（发生过就写）。skill 引用 record（「背景见 [[…]]」，分发版用文本标题避免死链），不复制内容；skill 不作为记忆条目。
+- 一致性：新增 `mem skills sync/check` 子命令——仓库 `skills/` 为权威源、本机 skill 根为安装位，复制 + 逐字比对；多机一致性 = clone → sync。提炼是人工动作，不做 record→skill 自动生成。
 - 交付：skill 模板加「相关记录」节；规范补「record 与 skill 的边界」段；`mnemo-check` 示范引用。
 
 ## 0.4.0（规划，不在 0.3 范围）

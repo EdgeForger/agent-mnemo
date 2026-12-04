@@ -490,6 +490,41 @@ function cmdTrash(root) {
   }
 }
 
+// ---------- skills（安装与一致性：仓库是权威源，本机 skill 根是安装位） ----------
+function cmdSkills(root, mode, skillRoot) {
+  const srcDir = join(root, "skills");
+  const dest = skillRoot ? resolve(skillRoot) : join(process.env.USERPROFILE || "", ".dsh", "skills");
+  if (!existsSync(srcDir)) { console.log(`仓库下没有 skills/ 目录：${srcDir}`); process.exitCode = 1; return; }
+  const skills = [];
+  for (const f of readdirSync(srcDir)) {
+    const p = join(srcDir, f, "SKILL.md");
+    if (existsSync(p)) {
+      const { fm } = splitFront(readFileSync(p, "utf8"));
+      skills.push({ folder: f, name: fm.name || f, file: p });
+    }
+  }
+  if (!skills.length) { console.log("skills/ 下没有技能（<名字>/SKILL.md）"); return; }
+  let drift = 0;
+  for (const s of skills) {
+    const target = join(dest, s.name, "SKILL.md");
+    const same = existsSync(target) && readFileSync(target, "utf8") === readFileSync(s.file, "utf8");
+    if (mode === "check") {
+      if (!existsSync(target)) { drift++; console.log(`  缺失   ${s.name}`); }
+      else if (!same) { drift++; console.log(`  漂移   ${s.name}`); }
+      else console.log(`  一致   ${s.name}`);
+    } else { // sync
+      if (same) console.log(`  一致   ${s.name}`);
+      else if (existsSync(target) && !process.argv.includes("--force")) { drift++; console.log(`  漂移   ${s.name}（与仓库不同；--force 覆盖）`); }
+      else {
+        mkdirSync(join(dest, s.name), { recursive: true });
+        writeFileSync(target, readFileSync(s.file), "utf8");
+        console.log(`  安装   ${s.name}${existsSync(target) ? "" : ""}`);
+      }
+    }
+  }
+  if (mode === "check" && drift) { console.log(`${drift} 个技能不一致（mem skills sync 修复）`); process.exitCode = 1; }
+}
+
 // ---------- okf export（OKF v0.2 bundle，导出层投影，不改原生格式） ----------
 function relLink(fromRel, toRel) {
   const a = fromRel.split("/"), b = toRel.split("/");
@@ -595,6 +630,11 @@ mem.mjs — mnemo 最小工具（零依赖，Node >= 18）
       根 index.md 写 okf_version；输出目录非空需 --force 清空。
       导出是「知识视角」的投影：仲裁阶梯、审核/检查级别、系统参数不随导出迁移。
 
+  skills  <sync|check> <repo_root> [skill_root]
+      把仓库 skills/<名字>/SKILL.md 安装到本机 skill 根（默认 ~/.dsh/skills）。
+      sync 复制缺失/漂移项（漂移需 --force 覆盖）；check 只读比对，漂移退出码 1。
+      技能名取 frontmatter 的 name（与文件夹名无关）；仓库是权威源，本机是安装位。
+
   --help, -h, 无参数
       打印本说明。
 
@@ -643,4 +683,5 @@ else if (cmd === "delete") cmdDelete(a, b);
 else if (cmd === "restore") cmdRestore(a, b);
 else if (cmd === "trash") cmdTrash(a);
 else if (cmd === "okf") cmdOkfExport(a, b);
+else if (cmd === "skills") cmdSkills(b, a, c);
 else { console.log(`未知子命令：${cmd}`); console.log(USAGE); process.exitCode = 2; }
