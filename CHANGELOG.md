@@ -91,5 +91,5 @@
 
 ## 0.1.0（2026-12-03）
 
-基线版本。存储面收敛为「条目 + 三个注册表 + index.md 唯一生成物」；9 个子命令；`AGENTS.fragment.md` 契约片段。详细设计过程见包外 record（mnemo-test 内的「mnemo-0.1.0 设计过程」条目）。
+基线版本。存储面收敛为「条目 + 三个注册表 + index.md 唯一生成物」；9 个子命令；`AGENTS.fragment.md` 契约片段。详细设计过程见包外 record（dsh-mnemo-edgeforger 内的「mnemo-0.1.0 设计过程」条目）。
 
