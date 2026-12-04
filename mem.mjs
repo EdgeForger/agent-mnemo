@@ -302,6 +302,11 @@ function cmdAudit(root) {
     }
     if (e.fm["review-after"] && String(e.fm["review-after"]) < new Date().toISOString().slice(0, 10))
       soft.push(`[过期] ${t}（review-after ${e.fm["review-after"]}）`);
+    if (e.type === "record" && !/^环境[:：][^\n]*\S/m.test(e.body))
+      soft.push(`[缺环境快照] ${t}（record 应写「环境：」语境快照行；无运行环境时写语境）`);
+  }
+  for (const e of entries) {
+    if (e.fm.env && !titles.has(e.fm.env)) problems.push(`[env 指针悬空] ${e.fm.title} → ${e.fm.env}`);
   }
   let dangling = 0;
   for (const e of entries) for (const l of linksIn(e.body)) {
@@ -611,8 +616,8 @@ mem.mjs — mnemo 最小工具（零依赖，Node >= 18）
 audit 检查项：
   [缺目录] [未知目录] [缺 title] [缺 created] [缺 domain] [缺 type]
   [类型与目录不符] [重名] [域未登记] [ref 缺 source] [死链]
-  [仲裁序号非法] [仲裁序号重复] [cat 参与仲裁]
-  提示类（不影响退出码）：[note 未分域] [缺 summary] [pinned 非法] [审核级别非法] [常用词重复] [过期]
+  [仲裁序号非法] [仲裁序号重复] [cat 参与仲裁] [env 指针悬空]
+  提示类（不影响退出码）：[note 未分域] [缺 summary] [pinned 非法] [审核级别非法] [常用词重复] [过期] [缺环境快照]
   严重度可经 <memory_dir>/cat/检查级别.md 逐项调整（硬/软/关），默认如上。
   数字参数（降级轮数/检索权重/摘要长度等）见 <memory_dir>/cat/系统参数.md。
 
