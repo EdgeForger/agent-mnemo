@@ -1,6 +1,6 @@
 # AGENTS.fragment.md — mnemo 契约片段
 
-> 用法：把下方「契约片段」整段并入**工作区根 `AGENTS.md`**。DSH 每会话自动注入 AGENTS.md，这是契约进入 agent 上下文的唯一通道；本文件本身不被自动读取。
+> 用法：把下方「契约片段」整段并入**工作区根 `AGENTS.md`**。并入后随工作区 `AGENTS.md` 被本 harness 读取（DSH 每会话自动注入）；本文件本身不被自动读取。
 >
 > 前提：mnemo 放在工作区根（`memory/` 与 `mem.mjs` 同级于 `AGENTS.md`）。放在别处时，把片段里的相对路径改成实际路径。
 

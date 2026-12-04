@@ -1,9 +1,9 @@
-# memory 最小可用模板 · mnemo 0.4.5
+# memory 最小可用模板 · mnemo 0.4.6
 
 这是一个给 agent 用的记忆系统（纯文件 + 零依赖脚本）。
 下载后把下面这句发给你的 agent：
 
-> 读 mnemo 包内 README 的「接入 DSH」四步并逐条执行。
+> 读 mnemo 包内 README 的「接入 agent」四步并逐条执行。
 
 ---
 
@@ -88,12 +88,18 @@ node mem.mjs okf memory ./okf-bundle     # 导出全部概念 + 根 index.md（o
 
 验证方式：装 Basic Memory 后 `bm okf check ./okf-bundle` 作第三方符合性测试（本包零依赖，不自带该测试）。
 
-## 接入 DSH（分发安装四步）
+## 接入 agent（分发安装四步）
+
+四步对所有 harness 通用；harness 差异只有两处——契约注入通道（步骤 2）与技能根（步骤 3），每步先写 DSH（默认）做法；不在名单里的 harness 按同样两处差异自行适配。
 
 1. **解压**：推荐放到工作区根——`memory/`、`mem.mjs` 与 `AGENTS.md` 同级；放子目录时改片段里的路径。**解压方式**：Windows 用 `tar -xf 包.zip`（bsdtar，中文文件名可靠）或资源管理器；避免 PowerShell 5.1 的 `Expand-Archive`——它对含中文文件名的 zip 报「路径中具有非法字符」。
-2. **并入契约**：把 `AGENTS.fragment.md` 的「契约片段」并入工作区根 `AGENTS.md`（每会话注入的唯一通道）；重复安装先查重。
-3. **装技能**：`node mem.mjs skills sync .` 把 `skills/` 全部技能（`mnemo-check` 只读验收、`mnemo-process-review` 按需流程回检）安装进技能根——项目级 `<工作区>/.dsh/skills/` 或用户级 `~/.dsh/skills/`（热加载，无需重启）；也可手工复制文件夹。
-4. **验证**：`node mem.mjs audit memory` 0 硬问题，且 AGENTS.md 含 `## memory（mnemo）` 段。
+2. **并入契约**：把 `AGENTS.fragment.md` 的「契约片段」并入工作区根 `AGENTS.md`（契约进入 agent 上下文的通道）；重复安装先查重。
+   - DSH（默认）：每会话自动注入工作区 `AGENTS.md`，唯一通道。
+   - 其它 harness：按其读取项目 `AGENTS.md` 的机制（Claude Code / Cursor / Codex 均自动读取工作区 AGENTS.md）。
+3. **装技能**：把 `skills/` 全部技能（`mnemo-check` 只读验收、`mnemo-process-review` 按需流程回检）安装进技能根。
+   - DSH（默认）：`node mem.mjs skills sync .` 装到项目级 `<工作区>/.dsh/skills/` 或用户级 `~/.dsh/skills/`（热加载，无需重启）。
+   - 其它 harness：手工复制 `skills/<名>` 到其技能根（如 Claude Code `~/.claude/skills/`）。
+4. **验证**：`node mem.mjs audit memory` 0 硬问题，且 AGENTS.md 含 `## memory（mnemo）` 段。全部完成后，向用户输出固定语句：`已完成mnemo加载，我现在有记忆功能了。`（仅四步全部通过后才输出，作为安装完成的显式确认。）
 
 mnemo 自身不依赖任何插件：契约走 AGENTS.md、流程走 skill（`mnemo-check`）、数据与规则正文走 `memory/` 条目。
 
