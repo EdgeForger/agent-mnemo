@@ -7,6 +7,8 @@
 - **git 多端同步**：记忆库直接与 git 远端同步内容（多端共用同一份记忆）；子命令与冲突策略待设计。
 - **自清理机制**：`mem gc`（默认 dry-run）报告 `.trash` 过期项、长期未改、空笔记、可归档 superseded 链；`--apply` 按 `cat/系统参数.md`（回收站保留天数、长期未改天数）执行，删除走回收站；与审核级别联动（全免审可自行 gc）。
 - **OKF/BM 兼容测试**：以 Basic Memory 的 `bm okf check` 作第三方符合性验证（BM 为 AGPL，仅测试互操作，不复制其代码）。
+- **跨机共用库的接入技能**：把双端共用同一 mnemo 私有库的配置链沉淀为 skill（各端 SSH 公钥、拉取/推送纪律、Windows 端 git 固定姿势 `-c http.sslBackend=openssl -c credential.helper= -c credential.interactive=false`）；底稿为工作库 advisory「跨机使用同一个 mnemo 库的配置案例」。
+- **record 修订机制**：写成规则——「原地覆盖 vs 新增修正条目」的判据（事实修正且旧文无独立价值时原地覆盖，需要保留判断过程时另起条目并标 `superseded-by`）；依据 2026-12-04 GCM 根因修正案例。
 
 ### 补充清单（原 advisory「mnemo 演进清单」；小改进，随 patch 或 0.5 发）
 
