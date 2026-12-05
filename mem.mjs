@@ -56,6 +56,20 @@ function loadParams(root) {
 }
 // 数字参数的运行时默认（catalogs/系统参数.md 存在时覆盖）
 let P = { "摘要截断字符数": 70, "标题权重": 3, "正文权重": 1 };
+
+// 库级格式版本：工具支持的格式版本（随包升级；见 --help「格式版本」段）
+const SUPPORTED_FORMAT = 1;
+const WRITE_CMDS = new Set(["index", "add", "rename", "relink", "delete", "restore"]);
+function guardFormat(cmd) {
+  const v = Number(P["格式版本"]);
+  const libV = Number.isFinite(v) && v > 0 ? v : 1;
+  if (libV > SUPPORTED_FORMAT) {
+    console.log(`库格式版本 ${libV} 高于本工具支持的 ${SUPPORTED_FORMAT}：只读模式。`);
+    if (WRITE_CMDS.has(cmd)) { console.log("请升级 mnemo 后再做写操作。"); process.exit(1); }
+  } else if (libV < SUPPORTED_FORMAT) {
+    console.log(`库格式版本 ${libV} 较旧（工具支持 ${SUPPORTED_FORMAT}）：功能向后兼容，建议按 CHANGELOG 迁移。`);
+  }
+}
 const LEN = () => Number(P["摘要截断字符数"]) || 70;
 
 // ---------- frontmatter ----------
@@ -628,7 +642,7 @@ function cmdOkfExport(root, out) {
     writeFileSync(dest, render(e.fm, convertLinks(e.body, rel, byTitle, fileMap)), "utf8");
   }
 
-  const lines = ["---", 'okf_version: "0.2"', "title: mnemo 导出", "---", "",
+  const lines = ["---", 'okf_version: "0.2"', `mnemo_format_version: ${Number(P["格式版本"]) || 1}`, "title: mnemo 导出", "---", "",
     "# mnemo 导出（OKF v0.2）", "",
     `由 \`mem.mjs okf\` 生成，勿手改；生成于 ${new Date().toISOString()}。概念 ${entries.length} 个。`, ""];
   for (const t of [...new Set(entries.map(e => e.type))]) {
@@ -703,6 +717,12 @@ mem.mjs — mnemo 最小工具（零依赖，Node >= 18）
   --help, -h, 无参数
       打印本说明。
 
+格式版本：
+  <memory_dir>/catalogs/系统参数.md 的「格式版本」声明库格式版本（缺省 1）。
+  mem.mjs 读写前校验：库版本高于工具支持版本 → 只读模式，写命令拒绝（退出码 1）；
+  库版本低于工具支持版本 → 提示按 CHANGELOG 迁移，功能向后兼容。
+  格式版本只记库级；条目不携带版本字段（溯源用 git）。
+
 类型与目录：
   唯一出处是 <memory_dir>/catalogs/types.md（注册表）。缺省六类：
     decision(1) ref(2) record(3) advisory(4) note(5) cat(-)
@@ -739,6 +759,8 @@ audit 检查项：
 
 // ---------- main ----------
 const [cmd, a, b, c, d, e] = process.argv.slice(2);
+const guardRoot = (!cmd || cmd === "--help" || cmd === "-h" || cmd === "skills") ? null : a;
+if (guardRoot) { Object.assign(P, loadParams(guardRoot)); guardFormat(cmd); }
 if (!cmd || cmd === "--help" || cmd === "-h") console.log(USAGE);
 else if (cmd === "index") cmdIndex(a);
 else if (cmd === "audit") cmdAudit(a);
