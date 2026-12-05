@@ -1,7 +1,20 @@
-# memory 最小可用模板 · mnemo 0.4.6
+# memory 最小可用模板 · mnemo 0.4.7
 
 这是一个给 agent 用的记忆系统（纯文件 + 零依赖脚本）。
-下载后把下面这句发给你的 agent：
+
+一句话安装（网络连通时），把下面这句话发给AI：
+
+> 从 https://gitee.com/edgeforger/agent-mnemo/releases/latest 下载 mnemo 分发包并解压，然后读包内 README 的「接入 agent」四步并逐条执行。
+
+（海外线路把上面链接换成下方的 GitHub 地址。）
+
+或者你也可以下载分发包后自行安装：
+
+下载分发包（Gitee 与 GitHub 内容一致，按线路选一个）：
+- 中国大陆（直连）：https://gitee.com/edgeforger/agent-mnemo/releases/latest
+- 海外 / 可访问 GitHub（镜像，必要时走代理）：https://github.com/EdgeForger/agent-mnemo/releases/latest
+
+下载并解压后，把下面这句话发给AI：
 
 > 读 mnemo 包内 README 的「接入 agent」四步并逐条执行。
 
