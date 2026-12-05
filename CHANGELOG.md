@@ -31,7 +31,7 @@
 - **git 多端同步**：记忆库直接与 git 远端同步内容（多端共用同一份记忆）；子命令与冲突策略待设计。
 - **自清理机制**：`mem gc`（默认 dry-run）报告 `.trash` 过期项、长期未改、空笔记、可归档 superseded 链；`--apply` 按 `catalogs/系统参数.md`（回收站保留天数、长期未改天数）执行，删除走回收站；与审核级别联动（全免审可自行 gc）。
 - **OKF/BM 兼容测试**：以 Basic Memory 的 `bm okf check` 作第三方符合性验证（BM 为 AGPL，仅测试互操作，不复制其代码）。
-- **跨机共用库的接入技能**：把双端共用同一 mnemo 私有库的配置链沉淀为 skill（各端 SSH 公钥、拉取/推送纪律、Windows 端 git 固定姿势 `-c http.sslBackend=openssl -c credential.helper= -c credential.interactive=false`）；底稿为工作库 advisory「跨机使用同一个 mnemo 库的配置案例」。
+- **环境配置 skill 共享库 + env-onboard 元技能**：发布版自带 `env-onboard` 元技能（查本机 ref → 经两级同意连接只读 skill 库 → 拉聚合技能 → 填参数插槽 → 复跑验证 → 写本机 record/ref → 可选回传）；库 = 自有 git 仓 + `manifest.json` 索引（不依托 skills.sh，skills.sh 仅作可选发布渠道）；由「跨机共用库的接入技能」泛化而来，底稿见工作库 advisory「环境配置类技能规范」「跨机使用同一个 mnemo 库的配置案例」。
 - **record 修订机制**：写成规则——「原地覆盖 vs 新增修正条目」的判据（事实修正且旧文无独立价值时原地覆盖，需要保留判断过程时另起条目并标 `superseded-by`）；依据 2026-12-04 GCM 根因修正案例。
 - **接入 WorkBuddy**：按「接入 agent」四步适配腾讯 WorkBuddy（Code IDE / CLI）：契约并入其工作区规则文件（是否兼容 `AGENTS.md` 待实测）、技能装进项目级 `.codebuddy/skills/`（SKILL.md 目录形制，兼容 OpenClaw 生态）、四步全部通过后输出同款完成信号「已完成mnemo加载，我现在有记忆功能了。」。
 
