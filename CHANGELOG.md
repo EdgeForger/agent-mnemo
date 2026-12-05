@@ -12,6 +12,8 @@
 - **接入 WorkBuddy**：按「接入 agent」四步适配腾讯 WorkBuddy（Code IDE / CLI）：契约并入其工作区规则文件（是否兼容 `AGENTS.md` 待实测）、技能装进项目级 `.codebuddy/skills/`（SKILL.md 目录形制，兼容 OpenClaw 生态）、四步全部通过后输出同款完成信号「已完成mnemo加载，我现在有记忆功能了。」。
 
 - **断链子命令 `mem relink`**：`--to <新标题>` 改指替代条目、`--text` 转纯文本引用（跳过代码块）、`--dry-run` 预演；`delete` 保持「有入链拒绝」，删除前先 relink 断链。与 gc / 抽离共用。
+- **库级格式版本**：`catalogs/系统参数.md` 增加 `格式版本`（初值 `1`）；`mem.mjs` 读写前校验——库版本高于工具支持版本 → 只读模式、写命令拒绝（exit 1），低于 → 提示按 CHANGELOG 迁移；`okf` 导出根注记 `mnemo_format_version`；与 git 多端同步的合并前校验共用。条目不携带版本字段（溯源由 git 承担）。
+- **单条目导入约定**：导入后先 `audit`（结构错误先修：类型未注册/字段未知/死链）；未知字段保留原文并注记、不静默删除；来源版本未知时 `source` 写「导入自 <来源>，版本未知（日期）」，record 不可变则注在正文；语义冲突挂起问用户；`index` + `audit` 0 硬问题才算导入完成。
 
 ### 补充清单（原 advisory「mnemo 演进清单」；小改进，随 patch 或 0.5 发）
 
