@@ -1,9 +1,9 @@
 ---
-name: skill-review
+name: env-skill-review
 description: 审查环境配置类技能（聚合 skill）的候选更新：脱敏、参数插槽、验证记录、方法中性、许可与来源、去重冲突、时效七项；输出 PASS/REJECT 与回滚建议。在回传聚合更新前（本地自查）或库侧合并前使用。
 ---
 
-# skill-review（聚合技能审查）
+# env-skill-review（聚合技能审查）
 
 用途：审查 `env-skills` 库的候选技能更新（SKILL.md diff + manifest 变更），决定能否合并；也可在回传前做本地自查。
 
