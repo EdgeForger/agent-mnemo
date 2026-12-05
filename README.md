@@ -83,6 +83,7 @@ node mem.mjs view   memory doc      # 按需输出单域切片（不落盘）
 node mem.mjs back   memory "标题"    # 按需查询反链（--all 全量，不落盘）
 node mem.mjs add    memory decision "新决策" doc        # 写前校验 + 生成模板
 node mem.mjs rename memory "旧标题" "新标题"             # 原子改名（含入链重写）
+node mem.mjs relink memory "旧标题" --to "新标题"        # 断链：改指替代条目；--text 转纯文本；--dry-run 预演
 node mem.mjs delete memory "旧记录" --force             # 软删除到 .trash/（有引用需 --force）
 node mem.mjs restore memory "旧记录"                    # 从回收站恢复
 node mem.mjs trash  memory                              # 列出回收站

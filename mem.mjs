@@ -449,6 +449,52 @@ function cmdRename(root, oldTitle, newTitle) {
   cmdAudit(root);
 }
 
+// 把链接引用改为纯文本（跳过代码块）：[[旧T|显示]] → 显示；[[旧T]] → 旧T
+function replaceLinksWithText(body, oldT, counter) {
+  const re = /```[\s\S]*?```|`[^`]*`/g;
+  let out = "", last = 0, m;
+  const rep = seg => seg.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, (mm, t, alias) => {
+    if (t.trim() === oldT) { counter.n++; return alias ? alias.slice(1) : t.trim(); }
+    return mm;
+  });
+  while ((m = re.exec(body))) { out += rep(body.slice(last, m.index)) + m[0]; last = m.index + m[0].length; }
+  return out + rep(body.slice(last));
+}
+
+// ---------- relink（断链：改指替代条目 / 转纯文本；不改标题与文件名） ----------
+function cmdRelink(root, title) {
+  const argv = process.argv.slice(2);
+  const toIdx = argv.indexOf("--to");
+  const toTitle = toIdx >= 0 ? argv[toIdx + 1] : undefined;
+  const textMode = argv.includes("--text");
+  const dryRun = argv.includes("--dry-run");
+  const usage = "用法: mem.mjs relink <dir> <标题> (--to <新标题> | --text) [--dry-run]";
+  if (!title) { console.log(usage); process.exitCode = 1; return; }
+  if (textMode && toTitle) { console.log("--to 与 --text 互斥"); process.exitCode = 2; return; }
+  if (!textMode && !toTitle) { console.log(usage); process.exitCode = 2; return; }
+  if (toTitle === title) { console.log("新旧标题相同"); process.exitCode = 2; return; }
+  const reg = loadRegistry(root);
+  const entries = loadEntries(root, reg);
+  const e = entries.find(x => x.fm.title === title);
+  if (!e) { console.log(`找不到标题：${title}`); process.exitCode = 1; return; }
+  if (toTitle && !entries.some(x => x.fm.title === toTitle)) { console.log(`新标题不存在：${toTitle}`); process.exitCode = 1; return; }
+  const refs = entries.filter(x => x !== e && linksIn(x.body).includes(title));
+  if (!refs.length) { console.log(`无引用者（${title}）`); return; }
+  let files = 0, total = 0;
+  for (const r of refs) {
+    const counter = { n: 0 };
+    const nb = textMode ? replaceLinksWithText(r.body, title, counter) : replaceLinks(r.body, title, toTitle, counter);
+    if (!counter.n) continue;
+    files++; total += counter.n;
+    if (dryRun) { console.log(`  [dry-run] ${r.fm.title}（${counter.n} 处）`); continue; }
+    r.body = nb;
+    writeFileSync(r.file, render(r.fm, r.body), "utf8");
+    console.log(`  改写：${r.fm.title}（${counter.n} 处）`);
+  }
+  if (!dryRun) cmdIndex(root);
+  console.log(`${dryRun ? "[dry-run] " : ""}${textMode ? "转纯文本" : `改指 ${toTitle}`}：${files} 个引用者、${total} 处（${title}）`);
+}
+
 // ---------- delete / restore / trash（软删除 + 回收站） ----------
 function cmdDelete(root, title) {
   if (!title) { console.log("用法: mem.mjs delete <dir> <标题> [--force]"); process.exitCode = 1; return; }
@@ -629,6 +675,11 @@ mem.mjs — mnemo 最小工具（零依赖，Node >= 18）
   rename  <memory_dir> <旧标题> <新标题>
       原子重命名：改标题 + 改文件名 + 重写全部入链（跳过代码块）+ 重建索引 + audit。
 
+  relink  <memory_dir> <标题> (--to <新标题> | --text) [--dry-run]
+      断链：--to 把全部入链改指替代条目（校验新标题存在）；--text 把引用转纯文本
+      （有别名用别名，跳过代码块）；--dry-run 只预演。不改标题与文件名（rename 的事）。
+      delete 保持「有入链拒绝」，删除前先 relink。
+
   delete  <memory_dir> <标题> [--force]
       软删除到 .trash/；有反向链接时须加 --force。先报引用清单。
 
@@ -679,6 +730,7 @@ audit 检查项：
   node mem.mjs add     ./memory decision "新决策" doc
   node mem.mjs view    ./memory doc
   node mem.mjs rename  ./memory "新决策" "更好的名字"
+  node mem.mjs relink  ./memory "旧标题" --to "新标题"
   node mem.mjs delete  ./memory "旧记录" --force
   node mem.mjs restore ./memory "旧记录"
 
@@ -695,6 +747,7 @@ else if (cmd === "view") cmdView(a, b);
 else if (cmd === "back") cmdBack(a, b);
 else if (cmd === "add") cmdAdd(a, b, c, d, e);
 else if (cmd === "rename") cmdRename(a, b, c);
+else if (cmd === "relink") cmdRelink(a, b);
 else if (cmd === "delete") cmdDelete(a, b);
 else if (cmd === "restore") cmdRestore(a, b);
 else if (cmd === "trash") cmdTrash(a);

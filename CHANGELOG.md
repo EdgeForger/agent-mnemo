@@ -11,6 +11,8 @@
 - **record 修订机制**：写成规则——「原地覆盖 vs 新增修正条目」的判据（事实修正且旧文无独立价值时原地覆盖，需要保留判断过程时另起条目并标 `superseded-by`）；依据 2026-12-04 GCM 根因修正案例。
 - **接入 WorkBuddy**：按「接入 agent」四步适配腾讯 WorkBuddy（Code IDE / CLI）：契约并入其工作区规则文件（是否兼容 `AGENTS.md` 待实测）、技能装进项目级 `.codebuddy/skills/`（SKILL.md 目录形制，兼容 OpenClaw 生态）、四步全部通过后输出同款完成信号「已完成mnemo加载，我现在有记忆功能了。」。
 
+- **断链子命令 `mem relink`**：`--to <新标题>` 改指替代条目、`--text` 转纯文本引用（跳过代码块）、`--dry-run` 预演；`delete` 保持「有入链拒绝」，删除前先 relink 断链。与 gc / 抽离共用。
+
 ### 补充清单（原 advisory「mnemo 演进清单」；小改进，随 patch 或 0.5 发）
 
 - `back --all` 单条目内重复链接去重（不同条目仍各计一次）。
