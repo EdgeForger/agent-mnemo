@@ -33,6 +33,19 @@ description: 环境配置编排元技能：新机/新服务接入时，先查本
 - 离线降级：库不可达 → 本地模式并提示；`ENV_SKILLS_OFFLINE=1` 跳过连接询问。
 - 回传必须过门槛：脱敏 / 验证记录 / 许可与来源清单 / 审查 / 时效。
 
+## 可选：加密回传（age）
+
+适用于走公开通道、但不想让证据记录以明文进入 git 历史的情况。
+
+- **审查端公钥**（占位，以库 README 公布值为准）：`<AGE_PUBLIC_KEY>`（形如 `age1...`；使用前核对指纹，防替换）
+- **用户步骤**：
+  1. 安装 age：`winget install FiloSottile.age`（或 scoop / 便携包）；
+  2. 加密证据记录：`age -r <AGE_PUBLIC_KEY> -o record.enc <record>.md`；
+  3. 计算明文哈希：`certutil -hashfile <record>.md SHA256`（Linux/macOS：`sha256sum`）；
+  4. 只提交 `record.enc` + `record.sha256` + 最小元数据（文件名不含敏感信息）。
+- **审查端**：私钥解密（`age -d -i <私钥>`）→ 校验 sha256 → 与建议变更核对 → 写审查痕迹（含双指纹）。
+- **注意**：公钥必须来自可信渠道；不要把明文放进 PR；加密不隐藏元数据（文件名/大小/时间）；没有 age/GPG 时退回候选包（非 git 通道）。
+
 ## 库索引格式（manifest.json）
 
 ```json
