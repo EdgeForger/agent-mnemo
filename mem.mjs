@@ -11,13 +11,13 @@ const BUILTIN = [
   { type: "decision", dir: "decisions", domain: "required", rank: 1 },
   { type: "ref",      dir: "refs",      domain: "required", rank: 2 },
   { type: "record",   dir: "records",   domain: "required", rank: 3 },
-  { type: "advisory", dir: "advisory",  domain: "required", rank: 4 },
+  { type: "advisory", dir: "advisories",  domain: "required", rank: 4 },
   { type: "note",     dir: "notes",     domain: "optional", rank: 5 },
-  { type: "cat",      dir: "cat",       domain: "exempt",   rank: null },
+  { type: "cat",      dir: "catalogs",       domain: "exempt",   rank: null },
 ];
 
 function loadRegistry(root) {
-  const p = join(root, "cat", "types.md");
+  const p = join(root, "catalogs", "types.md");
   if (!existsSync(p)) return BUILTIN;
   const out = [];
   for (const line of readFileSync(p, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
@@ -33,7 +33,7 @@ function loadRegistry(root) {
 
 // ---------- 检查级别 / 系统参数（cat 注册表） ----------
 function loadChecks(root) {
-  const p = join(root, "cat", "检查级别.md");
+  const p = join(root, "catalogs", "检查级别.md");
   const out = new Map();
   if (!existsSync(p)) return out;
   for (const line of readFileSync(p, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
@@ -44,7 +44,7 @@ function loadChecks(root) {
   return out;
 }
 function loadParams(root) {
-  const p = join(root, "cat", "系统参数.md");
+  const p = join(root, "catalogs", "系统参数.md");
   const out = {};
   if (!existsSync(p)) return out;
   for (const line of readFileSync(p, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
@@ -54,7 +54,7 @@ function loadParams(root) {
   }
   return out;
 }
-// 数字参数的运行时默认（cat/系统参数.md 存在时覆盖）
+// 数字参数的运行时默认（catalogs/系统参数.md 存在时覆盖）
 let P = { "摘要截断字符数": 70, "标题权重": 3, "正文权重": 1 };
 const LEN = () => Number(P["摘要截断字符数"]) || 70;
 
@@ -147,7 +147,7 @@ function replaceLinks(body, oldT, newT, counter) {
 }
 
 function registeredDomains(root) {
-  const p = join(root, "cat", "域列表.md");
+  const p = join(root, "catalogs", "域列表.md");
   if (!existsSync(p)) return [];
   const out = [];
   for (const line of readFileSync(p, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
@@ -235,7 +235,7 @@ function cmdAudit(root) {
   for (const d of readdirSync(root, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name)) {
     if (!dirs.has(d)) {
       if (d === "skills") problems.push(`[未知目录] skills（skills/ 应与 memory/ 平级；audit 应对 memory/ 运行）`);
-      else problems.push(`[未知目录] ${d}（未在 cat/types.md 注册，工具不会扫描它）`);
+      else problems.push(`[未知目录] ${d}（未在 catalogs/types.md 注册，工具不会扫描它）`);
     }
   }
 
@@ -252,7 +252,7 @@ function cmdAudit(root) {
   if (reg.find(r => r.type === "cat")?.rank != null) problems.push(`[cat 参与仲裁] cat 是目录与注册表，仲裁列必须为 -`);
 
   // 审核级别表：级别取值须合法
-  const rv = join(root, "cat", "审核级别.md");
+  const rv = join(root, "catalogs", "审核级别.md");
   if (existsSync(rv)) {
     for (const line of readFileSync(rv, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
       const cells = line.split("|").map(s => s.trim());
@@ -263,7 +263,7 @@ function cmdAudit(root) {
 
   // 词表：同一词出现在多个域的常用词列 → 提示（防同形词漏加限定词）
   const wordOwner = new Map();
-  const dl2 = join(root, "cat", "域列表.md");
+  const dl2 = join(root, "catalogs", "域列表.md");
   if (existsSync(dl2)) {
     for (const line of readFileSync(dl2, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
       const cells = line.split("|").map(s => s.trim());
@@ -322,7 +322,7 @@ function cmdAudit(root) {
     }
   }
 
-  // 严重度路由：按 cat/检查级别.md 覆盖默认（硬/软/关）
+  // 严重度路由：按 catalogs/检查级别.md 覆盖默认（硬/软/关）
   const checks = loadChecks(root);
   const hardOut = [], softOut = [];
   const route = (msg, def) => {
@@ -516,7 +516,7 @@ function cmdSkills(root, mode, skillRoot) {
   if (mode === "check") {
     const raw = loadParams(join(root, "memory"))["技能数量上限"];
     const cap = (raw === undefined || raw === "" || raw === "-") ? 30 : Number(raw);
-    if (Number.isFinite(cap) && skills.length > cap) console.log(`  技能数 ${skills.length} 超过上限 ${cap}（考虑清理或调高 cat/系统参数.md）`);
+    if (Number.isFinite(cap) && skills.length > cap) console.log(`  技能数 ${skills.length} 超过上限 ${cap}（考虑清理或调高 catalogs/系统参数.md）`);
   }
   for (const s of skills) {
     const target = join(dest, s.name, "SKILL.md");
@@ -646,14 +646,14 @@ mem.mjs — mnemo 最小工具（零依赖，Node >= 18）
   skills  <sync|check> <repo_root> [skill_root]
       把仓库 skills/<名字>/SKILL.md 安装到本机 skill 根（默认 ~/.dsh/skills）。
       sync 复制缺失/漂移项（漂移需 --force 覆盖）；check 只读比对，漂移退出码 1，
-      另按 cat/系统参数「技能数量上限」提示超限。
+      另按 catalogs/系统参数「技能数量上限」提示超限。
       技能名取 frontmatter 的 name（与文件夹名无关）；仓库是权威源，本机是安装位。
 
   --help, -h, 无参数
       打印本说明。
 
 类型与目录：
-  唯一出处是 <memory_dir>/cat/types.md（注册表）。缺省六类：
+  唯一出处是 <memory_dir>/catalogs/types.md（注册表）。缺省六类：
     decision(1) ref(2) record(3) advisory(4) note(5) cat(-)
   增删类型 = 改注册表加一行，不改代码；未注册的目录会被 audit 报「未知目录」。
 
@@ -672,8 +672,8 @@ audit 检查项：
   [类型与目录不符] [重名] [域未登记] [ref 缺 source] [死链]
   [仲裁序号非法] [仲裁序号重复] [cat 参与仲裁] [env 指针悬空]
   提示类（不影响退出码）：[note 未分域] [缺 summary] [pinned 非法] [审核级别非法] [常用词重复] [过期] [缺环境快照]
-  严重度可经 <memory_dir>/cat/检查级别.md 逐项调整（硬/软/关），默认如上。
-  数字参数（降级轮数/检索权重/摘要长度等）见 <memory_dir>/cat/系统参数.md。
+  严重度可经 <memory_dir>/catalogs/检查级别.md 逐项调整（硬/软/关），默认如上。
+  数字参数（降级轮数/检索权重/摘要长度等）见 <memory_dir>/catalogs/系统参数.md。
 
 示例：
   node mem.mjs add     ./memory decision "新决策" doc

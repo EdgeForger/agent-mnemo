@@ -1,4 +1,4 @@
-# memory 最小可用模板 · mnemo 0.4.7
+# memory 最小可用模板 · mnemo 0.4.8
 
 这是一个给 agent 用的记忆系统（纯文件 + 零依赖脚本）。
 
@@ -20,7 +20,7 @@
 
 ---
 
-一个不依赖任何运行时、不依赖外部服务的记忆系统骨架：条目就是 markdown 文件，索引与反链由脚本生成，规则由 `memory/decisions/` 的 decision 与 `memory/cat/` 的注册表定义。
+一个不依赖任何运行时、不依赖外部服务的记忆系统骨架：条目就是 markdown 文件，索引与反链由脚本生成，规则由 `memory/decisions/` 的 decision 与 `memory/catalogs/` 的注册表定义。
 
 ## 里面有什么
 
@@ -29,9 +29,9 @@ memory/
   decisions/   本模板自带 3 条，定义系统自身
   refs/        现状事实（空）
   records/     操作记录（空）
-  advisory/    方法与经验（空）
+  advisories/  方法与经验（空）
   notes/       未定型的笔记（空）
-  cat/         五个注册表：域列表 + types + 审核级别 + 检查级别 + 系统参数
+  catalogs/    五个注册表：域列表 + types + 审核级别 + 检查级别 + 系统参数
   logs/        只追加
 mem.mjs        零依赖脚本：index / audit / search / view / back / add / rename / delete / restore / trash / okf
 skills/mnemo-check/   只读验收技能（安装时整个文件夹复制进 skill 根）
@@ -49,7 +49,7 @@ skills/mnemo-check/   只读验收技能（安装时整个文件夹复制进 ski
 
 ## 怎么加一条
 
-1. 选类型：该怎么做 → `decision`；现在是什么样 → `ref`；发生过什么 → `record`；怎么做更好 → `advisory`；尚未定型 → `note`；导航 → `cat`。类型集合以 `cat/types.md` 注册表为准。
+1. 选类型：该怎么做 → `decision`；现在是什么样 → `ref`；发生过什么 → `record`；怎么做更好 → `advisory`；尚未定型 → `note`；导航 → `cat`。类型集合以 `catalogs/types.md` 注册表为准。
 2. 放到对应目录，文件名 `<yyyy-mm-dd>-<标题>.md`，标题**不带类型前缀**。
 3. 写 frontmatter：`title` / `type` / `created` / `domain`（`ref` 另需 `source`；`note` 可暂缺 `domain`；`record`/`ref` 建议写 `summary`——它们的首句是元信息行，进域目录会丢结果；可选 `pinned: true` 置顶或正整数排序）。
 4. 正文首段写一句能独立成立的结论。
@@ -57,7 +57,7 @@ skills/mnemo-check/   只读验收技能（安装时整个文件夹复制进 ski
 
 **域目录与反链都不落盘**：单域切片用 `node mem.mjs view memory <域>`，反链用 `node mem.mjs back memory <标题>`（`--all` 全量）。需要文件时重定向导出：`view memory doc > doc.md`。
 
-**写入前过目**：新建、覆盖、删除、重命名一律先把草稿（标题/正文/frontmatter）给用户确认，未确认不落库；级别见 `memory/cat/审核级别.md`（默认全部强制确认）。
+**写入前过目**：新建、覆盖、删除、重命名一律先把草稿（标题/正文/frontmatter）给用户确认，未确认不落库；级别见 `memory/catalogs/审核级别.md`（默认全部强制确认）。
 
 第 2–3 步可用 `add` 一条命令代劳（写前校验类型/域/重名）。**改名与删除必须走 `rename` / `delete` 工具**：标题是主键，手工改标题会断掉所有入链；`rename` 一次完成改标题 + 重写入链 + 重建 + audit，`delete` 软删除进 `.trash/` 并可 `restore`。
 
@@ -69,7 +69,7 @@ skills/mnemo-check/   只读验收技能（安装时整个文件夹复制进 ski
 
 `audit` 会检查：必填字段、类型与目录一致、**域是否在域列表登记**、**未注册目录**、死链（忽略代码块）、重名；`note` 未分域、`record`/`ref` 缺 `summary`、`pinned` 非法与 `review-after` 过期只作提示，不影响退出码。
 
-**增删域 = 改 `cat/域列表.md` 一行**：加域加一行、删域删一行（域目录即 index.md 的分组，无需建删文件）；删除后仍在用该域的条目由「域未登记」兜底。
+**增删域 = 改 `catalogs/域列表.md` 一行**：加域加一行、删域删一行（域目录即 index.md 的分组，无需建删文件）；删除后仍在用该域的条目由「域未登记」兜底。
 
 ## 命令
 
@@ -118,7 +118,7 @@ mnemo 自身不依赖任何插件：契约走 AGENTS.md、流程走 skill（`mne
 
 ## 检索约定
 
-1. 先 `cat/域列表.md` 选域 → `node mem.mjs view memory <域>` 看该域目录（或读 `index.md` 的对应分组）
+1. 先 `catalogs/域列表.md` 选域 → `node mem.mjs view memory <域>` 看该域目录（或读 `index.md` 的对应分组）
 2. 域目录为空或结论不能直接回答 ⇒ 视为未命中，必须跑全局检索
 3. 全局检索 0 命中不算结束：降级重试最多 2 轮（去词 → 短词/单 tag），仍不足才回答并说明搜过哪些词
 4. 回答须注明依据来源（目录 / 全局）与依据类型（decision / ref / record / advisory / note）

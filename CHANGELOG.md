@@ -5,7 +5,7 @@
 ## 0.5.0（开发中）
 
 - **git 多端同步**：记忆库直接与 git 远端同步内容（多端共用同一份记忆）；子命令与冲突策略待设计。
-- **自清理机制**：`mem gc`（默认 dry-run）报告 `.trash` 过期项、长期未改、空笔记、可归档 superseded 链；`--apply` 按 `cat/系统参数.md`（回收站保留天数、长期未改天数）执行，删除走回收站；与审核级别联动（全免审可自行 gc）。
+- **自清理机制**：`mem gc`（默认 dry-run）报告 `.trash` 过期项、长期未改、空笔记、可归档 superseded 链；`--apply` 按 `catalogs/系统参数.md`（回收站保留天数、长期未改天数）执行，删除走回收站；与审核级别联动（全免审可自行 gc）。
 - **OKF/BM 兼容测试**：以 Basic Memory 的 `bm okf check` 作第三方符合性验证（BM 为 AGPL，仅测试互操作，不复制其代码）。
 - **跨机共用库的接入技能**：把双端共用同一 mnemo 私有库的配置链沉淀为 skill（各端 SSH 公钥、拉取/推送纪律、Windows 端 git 固定姿势 `-c http.sslBackend=openssl -c credential.helper= -c credential.interactive=false`）；底稿为工作库 advisory「跨机使用同一个 mnemo 库的配置案例」。
 - **record 修订机制**：写成规则——「原地覆盖 vs 新增修正条目」的判据（事实修正且旧文无独立价值时原地覆盖，需要保留判断过程时另起条目并标 `superseded-by`）；依据 2026-12-04 GCM 根因修正案例。
@@ -17,7 +17,7 @@
 - audit 增 `superseded-by` 目标存在性检查（悬空取代链）。
 - audit 提示未登记 frontmatter 字段（拼写错误如 `sumary:` 静默失效）。
 - audit 空笔记检查（正文只剩 `add` 占位句）。
-- audit 长期未改检查（`created` 超 N 天提示复查；参数已在 `cat/系统参数.md` 预留）。
+- audit 长期未改检查（`created` 超 N 天提示复查；参数已在 `catalogs/系统参数.md` 预留）。
 - `search` 字段过滤（`type:` / `domain:` / `tag:` 语法）。
 - `.trash` 清空入口（并入 gc）。
 - 写操作与 git 衔接：`add/rename/delete` 后提示提交（随 git 同步一起做）。
@@ -31,7 +31,11 @@
 
 ## 0.7.0（规划）
 
-- **域命中算法**：`cat/系统参数.md` 增加 `域命中算法`：`词表精确`（现状）／`加权`／`搜索反推`；交付 `mem view --suggest "<词>"` 输出建议域与依据。
+- **域命中算法**：`catalogs/系统参数.md` 增加 `域命中算法`：`词表精确`（现状）／`加权`／`搜索反推`；交付 `mem view --suggest "<词>"` 输出建议域与依据。
+
+## 0.4.8（2026-12-05）
+
+- 目录命名统一：`memory/advisory/` → `memory/advisories/`、`memory/cat/` → `memory/catalogs/`（类型标识 `advisory` / `cat` 不变）；`types.md` 增目录命名约定，`mem.mjs` 内置回退表与全部路径引用同步。
 
 ## 0.4.7（2026-12-05）
 
