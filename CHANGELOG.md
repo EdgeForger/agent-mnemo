@@ -2,14 +2,7 @@
 
 本文件只记**分发用户需要知道的行为变化**；完整历史以 git 为准（本包是 git 仓库）。每个版本条目从新到旧排列。
 
-## 0.5.0（开发中）
-
-- **git 多端同步**：记忆库直接与 git 远端同步内容（多端共用同一份记忆）；子命令与冲突策略待设计。
-- **自清理机制**：`mem gc`（默认 dry-run）报告 `.trash` 过期项、长期未改、空笔记、可归档 superseded 链；`--apply` 按 `catalogs/系统参数.md`（回收站保留天数、长期未改天数）执行，删除走回收站；与审核级别联动（全免审可自行 gc）。
-- **OKF/BM 兼容测试**：以 Basic Memory 的 `bm okf check` 作第三方符合性验证（BM 为 AGPL，仅测试互操作，不复制其代码）。
-- **跨机共用库的接入技能**：把双端共用同一 mnemo 私有库的配置链沉淀为 skill（各端 SSH 公钥、拉取/推送纪律、Windows 端 git 固定姿势 `-c http.sslBackend=openssl -c credential.helper= -c credential.interactive=false`）；底稿为工作库 advisory「跨机使用同一个 mnemo 库的配置案例」。
-- **record 修订机制**：写成规则——「原地覆盖 vs 新增修正条目」的判据（事实修正且旧文无独立价值时原地覆盖，需要保留判断过程时另起条目并标 `superseded-by`）；依据 2026-12-04 GCM 根因修正案例。
-- **接入 WorkBuddy**：按「接入 agent」四步适配腾讯 WorkBuddy（Code IDE / CLI）：契约并入其工作区规则文件（是否兼容 `AGENTS.md` 待实测）、技能装进项目级 `.codebuddy/skills/`（SKILL.md 目录形制，兼容 OpenClaw 生态）、四步全部通过后输出同款完成信号「已完成mnemo加载，我现在有记忆功能了。」。
+## 0.5.0（2026-12-05）
 
 - **断链子命令 `mem relink`**：`--to <新标题>` 改指替代条目、`--text` 转纯文本引用（跳过代码块）、`--dry-run` 预演；`delete` 保持「有入链拒绝」，删除前先 relink 断链。与 gc / 抽离共用。
 - **库级格式版本**：`catalogs/系统参数.md` 增加 `格式版本`（初值 `1`）；`mem.mjs` 读写前校验——库版本高于工具支持版本 → 只读模式、写命令拒绝（exit 1），低于 → 提示按 CHANGELOG 迁移；`okf` 导出根注记 `mnemo_format_version`；与 git 多端同步的合并前校验共用。条目不携带版本字段（溯源由 git 承担）。
@@ -32,6 +25,15 @@
 
 - **英文版发布**：英文格式分发包；确认问句沿用类型标识符（`ref`/`cat` 括注届时定）。
 - **DSH 插件（纯显示层）**：命中查询统计（显示节约 token）、memory 查看界面、参数管理界面；卸载插件不影响 agent-mnemo 使用。
+
+### 原 0.5 计划（顺延，未实现）
+
+- **git 多端同步**：记忆库直接与 git 远端同步内容（多端共用同一份记忆）；子命令与冲突策略待设计。
+- **自清理机制**：`mem gc`（默认 dry-run）报告 `.trash` 过期项、长期未改、空笔记、可归档 superseded 链；`--apply` 按 `catalogs/系统参数.md`（回收站保留天数、长期未改天数）执行，删除走回收站；与审核级别联动（全免审可自行 gc）。
+- **OKF/BM 兼容测试**：以 Basic Memory 的 `bm okf check` 作第三方符合性验证（BM 为 AGPL，仅测试互操作，不复制其代码）。
+- **跨机共用库的接入技能**：把双端共用同一 mnemo 私有库的配置链沉淀为 skill（各端 SSH 公钥、拉取/推送纪律、Windows 端 git 固定姿势 `-c http.sslBackend=openssl -c credential.helper= -c credential.interactive=false`）；底稿为工作库 advisory「跨机使用同一个 mnemo 库的配置案例」。
+- **record 修订机制**：写成规则——「原地覆盖 vs 新增修正条目」的判据（事实修正且旧文无独立价值时原地覆盖，需要保留判断过程时另起条目并标 `superseded-by`）；依据 2026-12-04 GCM 根因修正案例。
+- **接入 WorkBuddy**：按「接入 agent」四步适配腾讯 WorkBuddy（Code IDE / CLI）：契约并入其工作区规则文件（是否兼容 `AGENTS.md` 待实测）、技能装进项目级 `.codebuddy/skills/`（SKILL.md 目录形制，兼容 OpenClaw 生态）、四步全部通过后输出同款完成信号「已完成mnemo加载，我现在有记忆功能了。」。
 
 ## 0.7.0（规划）
 
