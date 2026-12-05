@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // mem.mjs — mnemo 最小工具（零依赖，Node ≥ 18）
-// 子命令：index | audit | search | add | rename | delete | restore | trash
+// 子命令：index | audit | search | view | back | add | rename | relink | delete | restore | trash | okf | skills
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, renameSync } from "node:fs";
-import { join, basename, dirname, relative, resolve } from "node:path";
+import { join, basename, dirname, resolve } from "node:path";
 
 const EXTRA_DIRS = ["logs", ".trash"];   // 非类型目录：日志与回收站
 
@@ -20,8 +20,7 @@ function loadRegistry(root) {
   const p = join(root, "catalogs", "types.md");
   if (!existsSync(p)) return BUILTIN;
   const out = [];
-  for (const line of readFileSync(p, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
-    const cells = line.split("|").map(s => s.trim());
+  for (const cells of tableRows(readFileSync(p, "utf8"))) {
     if (cells.length < 6 || !/^`?[a-z][a-z0-9-]*`?$/.test(cells[1] || "")) continue;
     const domain = { "必填": "required", "可选": "optional", "豁免": "exempt" }[cells[4]] || "required";
     const rank = cells[5] === "-" ? null : Number(cells[5]);
@@ -36,8 +35,7 @@ function loadChecks(root) {
   const p = join(root, "catalogs", "检查级别.md");
   const out = new Map();
   if (!existsSync(p)) return out;
-  for (const line of readFileSync(p, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
-    const cells = line.split("|").map(s => s.trim());
+  for (const cells of tableRows(readFileSync(p, "utf8"))) {
     if (cells.length < 3 || cells[1] === "对象" || cells[1] === "检查" || cells[1] === "---") continue;
     out.set(cells[1], cells[2]);
   }
@@ -47,8 +45,7 @@ function loadParams(root) {
   const p = join(root, "catalogs", "系统参数.md");
   const out = {};
   if (!existsSync(p)) return out;
-  for (const line of readFileSync(p, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
-    const cells = line.split("|").map(s => s.trim());
+  for (const cells of tableRows(readFileSync(p, "utf8"))) {
     if (cells.length < 3 || cells[1] === "参数" || cells[1] === "---") continue;
     out[cells[1]] = cells[2];
   }
@@ -120,7 +117,15 @@ function loadEntries(root, reg) {
   return out;
 }
 
-const stripCode = s => String(s).replace(/```[\s\S]*?```/g, "").replace(/`[^`]*`/g, "");
+const CODE_RE = /```[\s\S]*?```|`[^`]*`/g;
+const stripBOM = s => String(s).replace(/^\uFEFF/, "");
+const stripCode = s => stripBOM(s).replace(CODE_RE, "");
+function mapSegments(body, fn) {
+  CODE_RE.lastIndex = 0;
+  let out = "", last = 0, m;
+  while ((m = CODE_RE.exec(body))) { out += fn(body.slice(last, m.index)) + m[0]; last = m.index + m[0].length; }
+  return out + fn(body.slice(last));
+}
 const linksIn = body => [...stripCode(body).matchAll(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g)].map(m => m[1].trim());
 const firstLine = body => {
   const l = String(body).split(/\r?\n/).map(s => s.trim())
@@ -129,6 +134,32 @@ const firstLine = body => {
 };
 const summ = e => String(e.fm.summary || firstLine(e.body)).replace(/\s+/g, " ").slice(0, LEN());
 const isoDate = s => (s || "").slice(0, 10);
+
+function tableRows(text) {
+  return stripBOM(text).split(/\r?\n/).map(line => line.split("|").map(s => s.trim()));
+}
+function buildBacklinks(entries) {
+  const titles = new Set(entries.map(e => e.fm.title));
+  const back = new Map([...titles].map(t => [t, []]));
+  for (const e of entries) for (const l of linksIn(e.body)) if (back.has(l)) back.get(l).push(e.fm.title);
+  return back;
+}
+function groupByDomain(entries, reg) {
+  const exempt = new Set(reg.filter(r => r.domain === "exempt").map(r => r.type));
+  const byDomain = new Map();
+  for (const e of entries) {
+    const d = e.fm.domain || (exempt.has(e.type) ? "导航" : "(未分域)");
+    if (!byDomain.has(d)) byDomain.set(d, []);
+    byDomain.get(d).push(e);
+  }
+  return byDomain;
+}
+function open(root) {
+  Object.assign(P, loadParams(root));
+  const reg = loadRegistry(root);
+  const entries = loadEntries(root, reg);
+  return { reg, entries };
+}
 
 // pinned 排序：置顶在前（数字=显式序号，true=无数值），组内数字升序，其余按 created 倒序
 function pinRank(e) {
@@ -150,14 +181,10 @@ function byPin(e1, e2) {
 
 // 只在代码块之外做链接替换（代码示例不算引用）
 function replaceLinks(body, oldT, newT, counter) {
-  const re = /```[\s\S]*?```|`[^`]*`/g;
-  let out = "", last = 0, m;
-  const rep = seg => seg.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, (mm, t, alias) => {
+  return mapSegments(body, seg => seg.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, (mm, t, alias) => {
     if (t.trim() === oldT) { counter.n++; return `[[${newT}${alias || ""}]]`; }
     return mm;
-  });
-  while ((m = re.exec(body))) { out += rep(body.slice(last, m.index)) + m[0]; last = m.index + m[0].length; }
-  return out + rep(body.slice(last));
+  }));
 }
 
 function registeredDomains(root) {
@@ -173,20 +200,12 @@ function registeredDomains(root) {
 
 // ---------- index ----------
 function cmdIndex(root) {
-  Object.assign(P, loadParams(root));
-  const reg = loadRegistry(root);
+  const { reg, entries } = open(root);
   for (const { dir } of reg) mkdirSync(join(root, dir), { recursive: true });
   for (const d of EXTRA_DIRS) mkdirSync(join(root, d), { recursive: true });
-  const entries = loadEntries(root, reg);
   if (!entries.length) { console.log("没有条目（已确保注册表目录存在）"); return; }
 
-  const exempt = new Set(reg.filter(r => r.domain === "exempt").map(r => r.type));
-  const byDomain = new Map();
-  for (const e of entries) {
-    const d = e.fm.domain || (exempt.has(e.type) ? "导航" : "(未分域)");
-    if (!byDomain.has(d)) byDomain.set(d, []);
-    byDomain.get(d).push(e);
-  }
+  const byDomain = groupByDomain(entries, reg);
 
   const lines = ["# 索引（由 mem index 生成，勿手改）", "", `条目 ${entries.length} 个｜生成于 ${new Date().toISOString()}`, ""];
   for (const [d, list] of [...byDomain.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
@@ -198,9 +217,7 @@ function cmdIndex(root) {
   }
   writeFileSync(join(root, "index.md"), lines.join("\n"), "utf8");
 
-  const titles = new Set(entries.map(e => e.fm.title));
-  const back = new Map([...titles].map(t => [t, []]));
-  for (const e of entries) for (const l of linksIn(e.body)) if (back.has(l)) back.get(l).push(e.fm.title);
+  const back = buildBacklinks(entries);
 
   console.log(`索引完成：${entries.length} 条，${byDomain.size} 个域`);
   const reused = [...back.entries()].filter(([, v]) => v.length).length;
@@ -209,16 +226,8 @@ function cmdIndex(root) {
 
 // ---------- view（合并视图：按需切出单域切片，不落盘） ----------
 function cmdView(root, domain) {
-  Object.assign(P, loadParams(root));
-  const reg = loadRegistry(root);
-  const entries = loadEntries(root, reg);
-  const exempt = new Set(reg.filter(r => r.domain === "exempt").map(r => r.type));
-  const byDomain = new Map();
-  for (const e of entries) {
-    const d = e.fm.domain || (exempt.has(e.type) ? "导航" : "(未分域)");
-    if (!byDomain.has(d)) byDomain.set(d, []);
-    byDomain.get(d).push(e);
-  }
+  const { reg, entries } = open(root);
+  const byDomain = groupByDomain(entries, reg);
   if (!domain) {
     for (const [d, list] of [...byDomain.entries()].sort((a, b) => a[0].localeCompare(b[0])))
       console.log(`  ${d}（${list.length}）`);
@@ -236,8 +245,7 @@ function cmdView(root, domain) {
 // ---------- audit ----------
 function cmdAudit(root) {
   if (!existsSync(root)) { console.log(`目录不存在: ${root}`); process.exitCode = 1; return; }
-  const reg = loadRegistry(root);
-  const entries = loadEntries(root, reg);
+  const { reg, entries } = open(root);
   const titles = new Map();
   const problems = [];
   const soft = [];
@@ -268,8 +276,7 @@ function cmdAudit(root) {
   // 审核级别表：级别取值须合法
   const rv = join(root, "catalogs", "审核级别.md");
   if (existsSync(rv)) {
-    for (const line of readFileSync(rv, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
-      const cells = line.split("|").map(s => s.trim());
+    for (const cells of tableRows(readFileSync(rv, "utf8"))) {
       if (cells.length < 3 || cells[1] === "对象" || cells[1] === "---") continue;
       if (!/强制确认|建议确认|免审/.test(cells[2])) soft.push(`[审核级别非法] ${cells[1]} → ${cells[2]}（只认 强制确认/建议确认/免审）`);
     }
@@ -279,8 +286,7 @@ function cmdAudit(root) {
   const wordOwner = new Map();
   const dl2 = join(root, "catalogs", "域列表.md");
   if (existsSync(dl2)) {
-    for (const line of readFileSync(dl2, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/)) {
-      const cells = line.split("|").map(s => s.trim());
+    for (const cells of tableRows(readFileSync(dl2, "utf8"))) {
       if (cells.length < 4 || !/^`?[a-z0-9-]+`?$/.test(cells[1] || "")) continue;
       const dom = cells[1].replace(/`/g, "");
       for (const w of cells[3].split(/[、,，/]+/).map(s => s.trim()).filter(Boolean)) {
@@ -364,12 +370,9 @@ function cmdAudit(root) {
 
 // ---------- back（反链按需查询，不落盘） ----------
 function cmdBack(root, title) {
-  const reg = loadRegistry(root);
-  const entries = loadEntries(root, reg);
+  const { reg, entries } = open(root);
   if (process.argv.includes("--all")) {
-    const titles = new Set(entries.map(e => e.fm.title));
-    const back = new Map([...titles].map(t => [t, []]));
-    for (const e of entries) for (const l of linksIn(e.body)) if (back.has(l)) back.get(l).push(e.fm.title);
+    const back = buildBacklinks(entries);
     for (const [t, from] of [...back.entries()].sort((a, b) => b[1].length - a[1].length)) {
       console.log(`[[${t}]] ← ${from.length ? from.map(x => `[[${x}]]`).join("、") : "（无）"}`);
     }
@@ -386,32 +389,31 @@ function cmdBack(root, title) {
 
 // ---------- search ----------
 function cmdSearch(root, q) {
-  Object.assign(P, loadParams(root));
-  const reg = loadRegistry(root);
-  const rankOf = t => { const r = reg.find(x => x.type === t); return r && r.rank != null ? r.rank : 99; };
+  const { reg, entries } = open(root);
+  const rankOf = new Map(reg.map(r => [r.type, r.rank != null ? r.rank : 99]));
   const words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) { console.log("用法: mem.mjs search <dir> \"<词>\""); return; }
   const wT = Number(P["标题权重"]) || 3, wB = Number(P["正文权重"]) || 1;
   const hits = [];
-  for (const e of loadEntries(root, reg)) {
+  for (const e of entries) {
     const title = String(e.fm.title || "").toLowerCase();
     const body = String(e.body).toLowerCase();
     if (!words.every(w => title.includes(w) || body.includes(w))) continue;
     const score = words.reduce((s, w) => s + (title.includes(w) ? wT : 0) + (body.includes(w) ? wB : 0), 0);
     hits.push({ e, score });
   }
-  hits.sort((a, b) => b.score - a.score || rankOf(a.e.type) - rankOf(b.e.type));
+  hits.sort((a, b) => b.score - a.score || (rankOf.get(a.e.type) ?? 99) - (rankOf.get(b.e.type) ?? 99));
   console.log(`命中 ${hits.length} 条`);
   for (const { e } of hits) console.log(`  [${e.type}] ${e.fm.title}  (${isoDate(e.fm.created)})`);
 }
 
 // ---------- add（写前校验） ----------
 function cmdAdd(root, type, title, domain, source) {
-  const reg = loadRegistry(root);
+  const { reg, entries } = open(root);
   const r = reg.find(x => x.type === type);
   if (!r) { console.log(`类型未注册：${type}（注册表：${reg.map(x => x.type).join(" / ")}）`); process.exitCode = 1; return; }
   if (!title) { console.log("用法: mem.mjs add <dir> <type> <标题> <domain|-> [source]"); process.exitCode = 1; return; }
-  if (loadEntries(root, reg).some(e => e.fm.title === title)) { console.log(`标题已存在：${title}`); process.exitCode = 1; return; }
+  if (entries.some(e => e.fm.title === title)) { console.log(`标题已存在：${title}`); process.exitCode = 1; return; }
   const doms = registeredDomains(root);
   const d = (domain && domain !== "-") ? domain : undefined;
   if (r.domain === "required") {
@@ -436,8 +438,7 @@ function cmdAdd(root, type, title, domain, source) {
 // ---------- rename（原子：改标题 + 改文件名 + 重写入链） ----------
 function cmdRename(root, oldTitle, newTitle) {
   if (!oldTitle || !newTitle) { console.log("用法: mem.mjs rename <dir> <旧标题> <新标题>"); process.exitCode = 1; return; }
-  const reg = loadRegistry(root);
-  const entries = loadEntries(root, reg);
+  const { reg, entries } = open(root);
   const hits = entries.filter(e => e.fm.title === oldTitle);
   if (!hits.length) { console.log(`找不到标题：${oldTitle}`); process.exitCode = 1; return; }
   if (hits.length > 1) { console.log(`标题重复：${oldTitle}（请先处理重名）`); process.exitCode = 1; return; }
@@ -465,14 +466,10 @@ function cmdRename(root, oldTitle, newTitle) {
 
 // 把链接引用改为纯文本（跳过代码块）：[[旧T|显示]] → 显示；[[旧T]] → 旧T
 function replaceLinksWithText(body, oldT, counter) {
-  const re = /```[\s\S]*?```|`[^`]*`/g;
-  let out = "", last = 0, m;
-  const rep = seg => seg.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, (mm, t, alias) => {
+  return mapSegments(body, seg => seg.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, (mm, t, alias) => {
     if (t.trim() === oldT) { counter.n++; return alias ? alias.slice(1) : t.trim(); }
     return mm;
-  });
-  while ((m = re.exec(body))) { out += rep(body.slice(last, m.index)) + m[0]; last = m.index + m[0].length; }
-  return out + rep(body.slice(last));
+  }));
 }
 
 // ---------- relink（断链：改指替代条目 / 转纯文本；不改标题与文件名） ----------
@@ -487,8 +484,7 @@ function cmdRelink(root, title) {
   if (textMode && toTitle) { console.log("--to 与 --text 互斥"); process.exitCode = 2; return; }
   if (!textMode && !toTitle) { console.log(usage); process.exitCode = 2; return; }
   if (toTitle === title) { console.log("新旧标题相同"); process.exitCode = 2; return; }
-  const reg = loadRegistry(root);
-  const entries = loadEntries(root, reg);
+  const { reg, entries } = open(root);
   const e = entries.find(x => x.fm.title === title);
   if (!e) { console.log(`找不到标题：${title}`); process.exitCode = 1; return; }
   if (toTitle && !entries.some(x => x.fm.title === toTitle)) { console.log(`新标题不存在：${toTitle}`); process.exitCode = 1; return; }
@@ -512,8 +508,7 @@ function cmdRelink(root, title) {
 // ---------- delete / restore / trash（软删除 + 回收站） ----------
 function cmdDelete(root, title) {
   if (!title) { console.log("用法: mem.mjs delete <dir> <标题> [--force]"); process.exitCode = 1; return; }
-  const reg = loadRegistry(root);
-  const entries = loadEntries(root, reg);
+  const { reg, entries } = open(root);
   const e = entries.find(x => x.fm.title === title);
   if (!e) { console.log(`找不到标题：${title}`); process.exitCode = 1; return; }
   const back = entries.filter(x => x !== e).filter(x => linksIn(x.body).includes(title));
@@ -535,10 +530,12 @@ function cmdRestore(root, title) {
   const reg = loadRegistry(root);
   const trash = join(root, ".trash");
   if (!existsSync(trash)) { console.log("回收站为空"); process.exitCode = 1; return; }
-  const hit = readdirSync(trash).filter(f => f.endsWith(".md"))
-    .find(f => splitFront(readFileSync(join(trash, f), "utf8")).fm.title === title);
+  let hit = null, fm = null;
+  for (const f of readdirSync(trash).filter(f => f.endsWith(".md"))) {
+    const parsed = splitFront(readFileSync(join(trash, f), "utf8"));
+    if (parsed.fm.title === title) { hit = f; fm = parsed.fm; break; }
+  }
   if (!hit) { console.log(`回收站里找不到：${title}`); process.exitCode = 1; return; }
-  const { fm } = splitFront(readFileSync(join(trash, hit), "utf8"));
   const r = reg.find(x => x.type === fm.type);
   if (!r) { console.log(`类型 ${fm.type} 不在注册表，无法确定目录`); process.exitCode = 1; return; }
   mkdirSync(join(root, r.dir), { recursive: true });
@@ -591,7 +588,7 @@ function cmdSkills(root, mode, skillRoot) {
       else {
         mkdirSync(join(dest, s.name), { recursive: true });
         writeFileSync(target, readFileSync(s.file), "utf8");
-        console.log(`  安装   ${s.name}${existsSync(target) ? "" : ""}`);
+        console.log(`  安装   ${s.name}`);
       }
     }
   }
@@ -606,15 +603,11 @@ function relLink(fromRel, toRel) {
   return "../".repeat(a.length - 1 - i) + b.slice(i).join("/");
 }
 function convertLinks(body, fromRel, byTitle, fileMap) {
-  const re = /```[\s\S]*?```|`[^`]*`/g;
-  let out = "", last = 0, m;
-  const conv = seg => seg.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (mm, t, disp) => {
+  return mapSegments(body, seg => seg.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (mm, t, disp) => {
     const e = byTitle.get(t.trim());
     if (!e) return mm;
     return `[${disp || t.trim()}](${relLink(fromRel, fileMap.get(e))})`;
-  });
-  while ((m = re.exec(body))) { out += conv(body.slice(last, m.index)) + m[0]; last = m.index + m[0].length; }
-  return out + conv(body.slice(last));
+  }));
 }
 function cmdOkfExport(root, out) {
   if (!out) { console.log("用法: mem.mjs okf <memory_dir> <out_dir> [--force]"); process.exitCode = 1; return; }
@@ -628,8 +621,7 @@ function cmdOkfExport(root, out) {
   }
   mkdirSync(out, { recursive: true });
 
-  const reg = loadRegistry(root);
-  const entries = loadEntries(root, reg);
+  const { reg, entries } = open(root);
   const byTitle = new Map(entries.map(e => [e.fm.title, e]));
   const fileMap = new Map();
   // 一律用正斜杠（URL 风格），Windows 反斜杠会破坏 relLink 与 markdown 链接标准
