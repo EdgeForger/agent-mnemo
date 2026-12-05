@@ -1,4 +1,4 @@
-# memory 最小可用模板 · mnemo 0.4.8
+# memory 最小可用模板 · mnemo 0.4.9
 
 这是一个给 agent 用的记忆系统（纯文件 + 零依赖脚本）。
 
@@ -26,12 +26,12 @@
 
 ```
 memory/
-  decisions/   本模板自带 3 条，定义系统自身
+  decisions/   本模板自带 4 条，定义系统自身
   refs/        现状事实（空）
   records/     操作记录（空）
   advisories/  方法与经验（空）
   notes/       未定型的笔记（空）
-  catalogs/    五个注册表：域列表 + types + 审核级别 + 检查级别 + 系统参数
+  catalogs/    六个注册表：域列表 + types + 审核级别 + 检查级别 + 系统参数 + 写入分类表
   logs/        只追加
 mem.mjs        零依赖脚本：index / audit / search / view / back / add / rename / delete / restore / trash / okf
 skills/mnemo-check/   只读验收技能（安装时整个文件夹复制进 skill 根）
@@ -39,13 +39,14 @@ skills/mnemo-check/   只读验收技能（安装时整个文件夹复制进 ski
 
 `index.md`、`backlinks.md` 不随包分发，首次跑 `index` 时生成。空的类型目录也不靠占位文件维持——目录缺失时 `index` 会补建，`audit` 会提示。
 
-## 三条 decision 的分工
+## 四条 decision 的分工
 
 | 条目 | 回答 | 什么时候读 |
 |---|---|---|
 | `memory 规范` | 一条记录长什么样、必填哪些字段、类型怎么定 | 写之前 |
 | `仲裁规则` | 冲突时信谁、发现矛盾后怎么办 | 回答之前（最热路径） |
 | `用语与命名` | 术语怎么叫、命名法与简称边界 | 命名或引用之前 |
+| `写入分类` | 写入行为归哪类（后果/自由）、什么算延伸动作 | 写入前 |
 
 ## 怎么加一条
 

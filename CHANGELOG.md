@@ -33,6 +33,10 @@
 
 - **域命中算法**：`catalogs/系统参数.md` 增加 `域命中算法`：`词表精确`（现状）／`加权`／`搜索反推`；交付 `mem view --suggest "<词>"` 输出建议域与依据。
 
+## 0.4.9（2026-12-05）
+
+- 文档数量修正：README 与契约片段的 decision 数（3→4，含 `写入分类`）与注册表数（5→6，含 `写入分类表`）对齐实际。
+
 ## 0.4.8（2026-12-05）
 
 - 目录命名统一：`memory/advisory/` → `memory/advisories/`、`memory/cat/` → `memory/catalogs/`（类型标识 `advisory` / `cat` 不变）；`types.md` 增目录命名约定，`mem.mjs` 内置回退表与全部路径引用同步。
