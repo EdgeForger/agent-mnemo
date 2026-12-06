@@ -34,7 +34,7 @@ memory/
   catalogs/    六个注册表：域列表 + types + 审核级别 + 检查级别 + 系统参数 + 写入分类表
   logs/        只追加
 mem.mjs        零依赖脚本：index / audit / search / view / back / add / rename / relink / delete / restore / trash / okf / skills / env
-skills/        技能：mnemo-check（只读验收）/ mnemo-process-review（流程回检）/ mnemo-env（环境基线）/ envo-setup + envo-selfcheck（环境配置）
+skills/        技能：mnemo-check（只读验收）/ mnemo-process-review（流程回检）/ mnemo-env（环境基线）/ mnemo-setup（首次询问）
 ```
 
 `index.md`、`backlinks.md` 不随包分发，首次跑 `index` 时生成。空的类型目录也不靠占位文件维持——目录缺失时 `index` 会补建，`audit` 会提示。
@@ -115,7 +115,7 @@ node mem.mjs okf memory ./okf-bundle     # 导出全部概念 + 根 index.md（o
 3. **装技能**：把 `skills/` 全部技能（`mnemo-check` 只读验收、`mnemo-process-review` 按需流程回检、`mnemo-setup` 安装后询问、`mnemo-env` 环境基线）安装进技能根。
    - DSH（默认）：`node mem.mjs skills sync .` 装到项目级 `<工作区>/.dsh/skills/` 或用户级 `~/.dsh/skills/`（热加载，无需重启）。
    - 其它 harness：手工复制 `skills/<名>` 到其技能根（如 Claude Code `~/.claude/skills/`）。
-4. **验证**：`node mem.mjs audit memory` 0 硬问题，且 AGENTS.md 含 `## memory（mnemo）` 段。首次使用时 agent 会问两个**可选增强**（建立本机环境基线 / 连接辅助配置技能库），**选否不影响使用且此后不再询问**。全部完成后，向用户输出固定语句：`已完成mnemo加载，我现在有记忆功能了。`（仅四步全部通过后才输出，作为安装完成的显式确认。）
+4. **验证**：`node mem.mjs audit memory` 0 硬问题，且 AGENTS.md 含 `## memory（mnemo）` 段。首次使用时 agent 会问一个**可选增强**（建立本机环境基线），**选否不影响使用且此后不再询问**。全部完成后，向用户输出固定语句：`已完成mnemo加载，我现在有记忆功能了。`（仅四步全部通过后才输出，作为安装完成的显式确认。）
 
 mnemo 自身不依赖任何插件：契约走 AGENTS.md、流程走 skill（`mnemo-check`）、数据与规则正文走 `memory/` 条目。
 
