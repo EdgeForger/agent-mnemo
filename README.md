@@ -39,7 +39,7 @@ skills/mnemo-check/   只读验收技能（安装时整个文件夹复制进 ski
 
 `index.md`、`backlinks.md` 不随包分发，首次跑 `index` 时生成。空的类型目录也不靠占位文件维持——目录缺失时 `index` 会补建，`audit` 会提示。
 
-## 四条 decision 的分工
+## 五条 decision 的分工
 
 | 条目 | 回答 | 什么时候读 |
 |---|---|---|
@@ -47,12 +47,13 @@ skills/mnemo-check/   只读验收技能（安装时整个文件夹复制进 ski
 | `仲裁规则` | 冲突时信谁、发现矛盾后怎么办 | 回答之前（最热路径） |
 | `用语与命名` | 术语怎么叫、命名法与简称边界 | 命名或引用之前 |
 | `写入分类` | 写入行为归哪类（后果/自由）、什么算延伸动作 | 写入前 |
+| `引用规范` | ref 管什么、什么时候写、格式与参数表 | 写/更新 ref 之前 |
 
 ## 怎么加一条
 
 1. 选类型：该怎么做 → `decision`；现在是什么样 → `ref`；发生过什么 → `record`；怎么做更好 → `advisory`；尚未定型 → `note`；导航 → `cat`。类型集合以 `catalogs/types.md` 注册表为准。
 2. 放到对应目录，文件名 `<yyyy-mm-dd>-<标题>.md`，标题**不带类型前缀**。
-3. 写 frontmatter：`title` / `type` / `created` / `domain`（`ref` 另需 `source`；`note` 可暂缺 `domain`；`record`/`ref` 建议写 `summary`——它们的首句是元信息行，进域目录会丢结果；可选 `pinned: true` 置顶或正整数排序）。
+3. 写 frontmatter：`title` / `type` / `created` / `domain`（`ref` 另需 `source`，环境/配置类另需 `review-after`；`note` 可暂缺 `domain`；`record`/`ref` 建议写 `summary`——它们的首句是元信息行，进域目录会丢结果；可选 `pinned: true` 置顶或正整数排序）。
 4. 正文首段写一句能独立成立的结论。
 5. 跑 `node mem.mjs index memory`：重建 `index.md`（唯一生成物）；`node mem.mjs audit memory` 查死链与缺字段。
 
