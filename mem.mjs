@@ -725,7 +725,7 @@ mem.mjs — mnemo 最小工具（零依赖，Node >= 18）
   frontmatter 必须从文件第一行开始（UTF-8，容忍 BOM）：
     title / type / created [必填]
     domain：按注册表（必填 / 可选 / 豁免）
-    source（ref 必填）；summary（record/ref 建议写）；review-after / superseded-by / tags [可选]
+    source（ref 必填）；review-after（环境/配置类 ref 必填，其他对象按能力，见 [[引用规范]]）；summary（record/ref 建议写）；superseded-by / tags [可选]
     pinned（可选，true 置顶或非负整数显式排序；缺省按 created 倒序）
 
 摘要规则：优先取 summary；缺省取正文首句（跳过标题/状态行/「长期有效」样板句）。
