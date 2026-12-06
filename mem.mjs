@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // mem.mjs — mnemo 最小工具（零依赖，Node ≥ 18）
-// 子命令：index | audit | search | view | back | add | rename | relink | delete | restore | trash | okf | skills
+// 子命令：index | audit | search | view | back | add | rename | relink | delete | restore | trash | okf | skills | env
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, renameSync } from "node:fs";
 import { join, basename, dirname, resolve } from "node:path";
+import { homedir } from "node:os";
 
 const EXTRA_DIRS = ["logs", ".trash"];   // 非类型目录：日志与回收站
 
@@ -323,8 +324,11 @@ function cmdAudit(root) {
       const n = Number(p);
       if (!(Number.isInteger(n) && n >= 0)) soft.push(`[pinned 非法] ${t} → ${p}（只认 true / false / 非负整数；当前按不置顶处理）`);
     }
-    if (e.fm["review-after"] && String(e.fm["review-after"]) < new Date().toISOString().slice(0, 10))
-      soft.push(`[过期] ${t}（review-after ${e.fm["review-after"]}）`);
+    const ra = e.fm["review-after"];
+    if (ra !== undefined && ra !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(String(ra)))
+      soft.push(`[review-after 非法] ${t} → ${ra}（应为 YYYY-MM-DD 或留空）`);
+    if (ra && /^\d{4}-\d{2}-\d{2}$/.test(String(ra)) && String(ra) < new Date().toISOString().slice(0, 10))
+      soft.push(`[过期] ${t}（review-after ${ra}）`);
     if (e.type === "record" && !/^环境[:：][^\n]*\S/m.test(e.body))
       soft.push(`[缺环境快照] ${t}（record 应写「环境：」语境快照行；无运行环境时写语境）`);
   }
@@ -423,6 +427,7 @@ function cmdAdd(root, type, title, domain, source) {
     console.log(`域未登记：${d}（域列表：${doms.join(" / ")}）`); process.exitCode = 1; return;
   }
   const now = nowLocalISO();
+  if (type === "ref" && !source) { console.log(`ref 必须带 source（用法：add <dir> ref <标题> <domain> <source>）`); process.exitCode = 1; return; }
   const fm = { title, type, created: now };
   if (d) fm.domain = d;
   if (type === "ref" && source) fm.source = source;
@@ -431,7 +436,6 @@ function cmdAdd(root, type, title, domain, source) {
   if (existsSync(path)) { console.log(`目标文件已存在：${path}`); process.exitCode = 1; return; }
   writeFileSync(path, render(fm, "\n（首段写一句能独立成立的结论。）\n"), "utf8");
   console.log(`已创建：${path}`);
-  if (type === "ref" && !source) console.log("  提醒：ref 需要 source 字段（audit 会提示）。");
   if (type === "record" || type === "ref") console.log("  提醒：建议写 summary，否则域目录摘要退化为首句。");
 }
 
@@ -446,6 +450,7 @@ function cmdRename(root, oldTitle, newTitle) {
   if (entries.some(x => x !== e && x.fm.title === newTitle)) { console.log(`新标题已存在：${newTitle}`); process.exitCode = 1; return; }
 
   e.fm.title = newTitle;
+  if (e.fm.env === oldTitle) e.fm.env = newTitle;
   writeFileSync(e.file, render(e.fm, e.body), "utf8");
   const dir = join(root, reg.find(x => x.type === e.type).dir);
   const newPath = join(dir, `${isoDate(e.fm.created) || "0000-00-00"}-${sanitize(newTitle)}.md`);
@@ -457,6 +462,7 @@ function cmdRename(root, oldTitle, newTitle) {
     let changed = false;
     if (x.body.includes(oldTitle)) { x.body = replaceLinks(x.body, oldTitle, newTitle, counter); changed = true; }
     if (x.fm["superseded-by"] === oldTitle) { x.fm["superseded-by"] = newTitle; changed = true; }
+    if (x.fm.env === oldTitle) { x.fm.env = newTitle; changed = true; }
     if (changed) writeFileSync(x.file, render(x.fm, x.body), "utf8");
   }
   console.log(`已重命名：${oldTitle} → ${newTitle}（重写入链 ${counter.n} 处）`);
@@ -489,7 +495,9 @@ function cmdRelink(root, title) {
   if (!e) { console.log(`找不到标题：${title}`); process.exitCode = 1; return; }
   if (toTitle && !entries.some(x => x.fm.title === toTitle)) { console.log(`新标题不存在：${toTitle}`); process.exitCode = 1; return; }
   const refs = entries.filter(x => x !== e && linksIn(x.body).includes(title));
-  if (!refs.length) { console.log(`无引用者（${title}）`); return; }
+  const envRefs = entries.filter(x => x.fm.env === title);
+  if (textMode && envRefs.length) console.log(`警告：${envRefs.length} 条条目的 env: 指针指向该标题，--text 不会自动处理，请手工改指`);
+  if (!refs.length) { console.log(`无引用者（${title}）`); if (textMode && envRefs.length) process.exitCode = 1; return; }
   let files = 0, total = 0;
   for (const r of refs) {
     const counter = { n: 0 };
@@ -498,8 +506,17 @@ function cmdRelink(root, title) {
     files++; total += counter.n;
     if (dryRun) { console.log(`  [dry-run] ${r.fm.title}（${counter.n} 处）`); continue; }
     r.body = nb;
+    if (!textMode && r.fm.env === title) r.fm.env = toTitle;
     writeFileSync(r.file, render(r.fm, r.body), "utf8");
     console.log(`  改写：${r.fm.title}（${counter.n} 处）`);
+  }
+  if (!dryRun && !textMode) {
+    for (const r of envRefs) {
+      if (r.fm.env !== title) continue;
+      r.fm.env = toTitle;
+      writeFileSync(r.file, render(r.fm, r.body), "utf8");
+      console.log(`  改写 env 指针：${r.fm.title}`);
+    }
   }
   if (!dryRun) cmdIndex(root);
   console.log(`${dryRun ? "[dry-run] " : ""}${textMode ? "转纯文本" : `改指 ${toTitle}`}：${files} 个引用者、${total} 处（${title}）`);
@@ -518,8 +535,8 @@ function cmdDelete(root, title) {
   }
   const trash = join(root, ".trash");
   mkdirSync(trash, { recursive: true });
-  const dest = join(trash, e.name);
-  if (existsSync(dest)) rmSync(dest, { force: true });
+  let dest = join(trash, e.name);
+  if (existsSync(dest)) dest = join(trash, `${nowLocalISO().replace(/[:.]/g, "")}-${e.name}`);
   renameSync(e.file, dest);
   console.log(`已软删除到 .trash/：${title}（restore 可恢复；跑 index 重建目录）`);
   cmdIndex(root);
@@ -539,7 +556,9 @@ function cmdRestore(root, title) {
   const r = reg.find(x => x.type === fm.type);
   if (!r) { console.log(`类型 ${fm.type} 不在注册表，无法确定目录`); process.exitCode = 1; return; }
   mkdirSync(join(root, r.dir), { recursive: true });
-  renameSync(join(trash, hit), join(root, r.dir, hit));
+  const dest = join(root, r.dir, hit);
+  if (existsSync(dest)) { console.log(`恢复冲突：${r.dir}/ 已有同名文件 ${hit}，请先处理`); process.exitCode = 1; return; }
+  renameSync(join(trash, hit), dest);
   console.log(`已恢复：${title} → ${r.dir}/`);
   cmdIndex(root);
 }
@@ -676,7 +695,7 @@ mem.mjs — mnemo 最小工具（零依赖，Node >= 18）
 
   add     <memory_dir> <type> <标题> <domain|-> [source]
       写前校验并生成合法条目模板：type 须在注册表、domain 须在域列表（note 可传 -）、
-      标题不得重名。ref 可带第 5 参 source。
+      标题不得重名。ref 必须带第 5 参 source（否则拒绝）。
 
   rename  <memory_dir> <旧标题> <新标题>
       原子重命名：改标题 + 改文件名 + 重写全部入链（跳过代码块）+ 重建索引 + audit。
@@ -739,7 +758,7 @@ audit 检查项：
   [缺目录] [未知目录] [缺 title] [缺 created] [缺 domain] [缺 type]
   [类型与目录不符] [重名] [域未登记] [ref 缺 source] [死链]
   [仲裁序号非法] [仲裁序号重复] [cat 参与仲裁] [env 指针悬空]
-  提示类（不影响退出码）：[note 未分域] [缺 summary] [pinned 非法] [审核级别非法] [常用词重复] [过期] [缺环境快照]
+  提示类（不影响退出码）：[note 未分域] [缺 summary] [pinned 非法] [审核级别非法] [常用词重复] [过期] [review-after 非法] [缺环境快照]
   严重度可经 <memory_dir>/catalogs/检查级别.md 逐项调整（硬/软/关），默认如上。
   数字参数（降级轮数/检索权重/摘要长度等）见 <memory_dir>/catalogs/系统参数.md。
 

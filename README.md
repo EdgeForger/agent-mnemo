@@ -33,7 +33,7 @@ memory/
   notes/       未定型的笔记（空）
   catalogs/    六个注册表：域列表 + types + 审核级别 + 检查级别 + 系统参数 + 写入分类表
   logs/        只追加
-mem.mjs        零依赖脚本：index / audit / search / view / back / add / rename / delete / restore / trash / okf / env
+mem.mjs        零依赖脚本：index / audit / search / view / back / add / rename / relink / delete / restore / trash / okf / skills / env
 skills/        技能：mnemo-check（只读验收）/ mnemo-process-review（流程回检）/ mnemo-env（环境基线）/ envo-setup + envo-selfcheck（环境配置）
 ```
 
