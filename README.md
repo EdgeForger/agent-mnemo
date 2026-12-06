@@ -112,10 +112,10 @@ node mem.mjs okf memory ./okf-bundle     # 导出全部概念 + 根 index.md（o
 2. **并入契约**：把 `AGENTS.fragment.md` 的「契约片段」并入工作区根 `AGENTS.md`（契约进入 agent 上下文的通道）；重复安装先查重。
    - DSH（默认）：每会话自动注入工作区 `AGENTS.md`，唯一通道。
    - 其它 harness：按其读取项目 `AGENTS.md` 的机制（Claude Code / Cursor / Codex 均自动读取工作区 AGENTS.md）。
-3. **装技能**：把 `skills/` 全部技能（`mnemo-check` 只读验收、`mnemo-process-review` 按需流程回检）安装进技能根。
+3. **装技能**：把 `skills/` 全部技能（`mnemo-check` 只读验收、`mnemo-process-review` 按需流程回检、`mnemo-setup` 安装后询问、`mnemo-env` 环境基线）安装进技能根。
    - DSH（默认）：`node mem.mjs skills sync .` 装到项目级 `<工作区>/.dsh/skills/` 或用户级 `~/.dsh/skills/`（热加载，无需重启）。
    - 其它 harness：手工复制 `skills/<名>` 到其技能根（如 Claude Code `~/.claude/skills/`）。
-4. **验证**：`node mem.mjs audit memory` 0 硬问题，且 AGENTS.md 含 `## memory（mnemo）` 段。全部完成后，向用户输出固定语句：`已完成mnemo加载，我现在有记忆功能了。`（仅四步全部通过后才输出，作为安装完成的显式确认。）
+4. **验证**：`node mem.mjs audit memory` 0 硬问题，且 AGENTS.md 含 `## memory（mnemo）` 段。首次使用时 agent 会问两个**可选增强**（建立本机环境基线 / 连接辅助配置技能库），**选否不影响使用且此后不再询问**。全部完成后，向用户输出固定语句：`已完成mnemo加载，我现在有记忆功能了。`（仅四步全部通过后才输出，作为安装完成的显式确认。）
 
 mnemo 自身不依赖任何插件：契约走 AGENTS.md、流程走 skill（`mnemo-check`）、数据与规则正文走 `memory/` 条目。
 
