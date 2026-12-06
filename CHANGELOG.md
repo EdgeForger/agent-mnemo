@@ -21,14 +21,25 @@
 - smoke test：各子命令回归脚本。
 - 已定不做（防反复讨论）：permalink 字段、生成物保护区。
 
-## 0.6.0（规划）
+## 0.6.0（2026-12-06）
 
-- **英文版发布**：英文格式分发包；确认问句沿用类型标识符（`ref`/`cat` 括注届时定）。
-- **DSH 插件（纯显示层）**：命中查询统计（显示节约 token）、memory 查看界面、参数管理界面；卸载插件不影响 agent-mnemo 使用。
+- **引用规范（ref 单一语义与格式）**：新增 decision `引用规范`——对象不受限（三判据决定是否用 ref）、单一 schema + 节默认组合（环境对象默认参数表+现状）、`review-after` 环境/配置类必填（其他对象按能力留空并在 `source` 注明）；3 条环境 ref 已迁移为参数表。
+- **环境基线（env status）**：新增 `mem env status`（只读列出环境 ref 的 HOSTNAME/OS/MACHINE_ID/复查状态）、技能 `mnemo-env`（ensure-exists 与冲突提示）、`引用规范` 补角色区分（基线=身份锚/配置=参数源 + `ENV_REF`）；环境基线 ref 改名并补 MACHINE_ID。
 - **安装后询问（mnemo-setup）**：首次使用询问一个可选增强（本机环境基线），拒绝即记「已拒绝」且不再询问；状态存 `catalogs/初始化状态.md`。
 - **与 envo 完全解耦**：发行包不再携带任何 envo 技能（原 `envo-setup` / `envo-selfcheck` 移除）；需要时由 envo 库「一句话安装」自分发。
-- **环境基线（env status）**：新增 `mem env status`（只读列出环境 ref 的 HOSTNAME/OS/MACHINE_ID/复查状态）、技能 `mnemo-env`（ensure-exists 与冲突提示）、`引用规范` 补角色区分（基线=身份锚/配置=参数源 + `ENV_REF`）；环境基线 ref 改名并补 MACHINE_ID。
-- **引用规范（ref 单一语义与格式）**：新增 decision `引用规范`——对象不受限（三判据决定是否用 ref）、单一 schema + 节默认组合（环境对象默认参数表+现状）、`review-after` 环境/配置类必填（其他对象按能力留空并在 `source` 注明）；3 条环境 ref 已迁移为参数表。
+
+### 兼容性变化
+
+- `add ref` 现在**必须带 source**（此前只警告）；依赖它的脚本需补第 5 参。
+- `rename` / `relink --to` 会同步改写引用方的 `env:` 指针（可能触及历史记录的 frontmatter）。
+- `audit` 新增软提示 `[review-after 非法]`（非 `YYYY-MM-DD` 的值）。
+- 发行包不再包含 `envo-*` 技能；原依赖它们的流程改用 envo 库「一句话安装」。
+
+## 0.7.0（规划）
+
+- **域命中算法**：`catalogs/系统参数.md` 增加 `域命中算法`：`词表精确`（现状）／`加权`／`搜索反推`；交付 `mem view --suggest "<词>"` 输出建议域与依据。
+- **英文版发布**：英文格式分发包；确认问句沿用类型标识符（`ref`/`cat` 括注届时定）。
+- **DSH 插件（纯显示层）**：命中查询统计（显示节约 token）、memory 查看界面、参数管理界面；卸载插件不影响 agent-mnemo 使用。
 
 ### 原 0.5 计划（顺延，未实现）
 
@@ -36,12 +47,9 @@
 - **自清理机制**：`mem gc`（默认 dry-run）报告 `.trash` 过期项、长期未改、空笔记、可归档 superseded 链；`--apply` 按 `catalogs/系统参数.md`（回收站保留天数、长期未改天数）执行，删除走回收站；与审核级别联动（全免审可自行 gc）。
 - **OKF/BM 兼容测试**：以 Basic Memory 的 `bm okf check` 作第三方符合性验证（BM 为 AGPL，仅测试互操作，不复制其代码）。
 - **环境配置 skill 共享库 + env-onboard 元技能**：发布版自带 `env-onboard` 元技能（查本机 ref → 经两级同意连接只读 skill 库 → 拉聚合技能 → 填参数插槽 → 复跑验证 → 写本机 record/ref → 可选回传）；库 = 自有 git 仓 + `manifest.json` 索引（不依托 skills.sh，skills.sh 仅作可选发布渠道）；由「跨机共用库的接入技能」泛化而来，底稿见工作库 advisory「环境配置类技能规范」「跨机使用同一个 mnemo 库的配置案例」。
+  - 注：该功能已移出 mnemo 发行版（2026-12-06 解耦），由独立 envo 库分发。
 - **record 修订机制**：写成规则——「原地覆盖 vs 新增修正条目」的判据（事实修正且旧文无独立价值时原地覆盖，需要保留判断过程时另起条目并标 `superseded-by`）；依据 2026-12-04 GCM 根因修正案例。
 - **接入 WorkBuddy**：按「接入 agent」四步适配腾讯 WorkBuddy（Code IDE / CLI）：契约并入其工作区规则文件（是否兼容 `AGENTS.md` 待实测）、技能装进项目级 `.codebuddy/skills/`（SKILL.md 目录形制，兼容 OpenClaw 生态）、四步全部通过后输出同款完成信号「已完成mnemo加载，我现在有记忆功能了。」。
-
-## 0.7.0（规划）
-
-- **域命中算法**：`catalogs/系统参数.md` 增加 `域命中算法`：`词表精确`（现状）／`加权`／`搜索反推`；交付 `mem view --suggest "<词>"` 输出建议域与依据。
 
 ## 0.4.9（2026-12-05）
 
