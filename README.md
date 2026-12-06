@@ -26,15 +26,15 @@
 
 ```
 memory/
-  decisions/   本模板自带 4 条，定义系统自身
+  decisions/   本模板自带 5 条，定义系统自身
   refs/        现状事实（空）
   records/     操作记录（空）
   advisories/  方法与经验（空）
   notes/       未定型的笔记（空）
   catalogs/    六个注册表：域列表 + types + 审核级别 + 检查级别 + 系统参数 + 写入分类表
   logs/        只追加
-mem.mjs        零依赖脚本：index / audit / search / view / back / add / rename / delete / restore / trash / okf
-skills/mnemo-check/   只读验收技能（安装时整个文件夹复制进 skill 根）
+mem.mjs        零依赖脚本：index / audit / search / view / back / add / rename / delete / restore / trash / okf / env
+skills/        技能：mnemo-check（只读验收）/ mnemo-process-review（流程回检）/ mnemo-env（环境基线）/ envo-setup + envo-selfcheck（环境配置）
 ```
 
 `index.md`、`backlinks.md` 不随包分发，首次跑 `index` 时生成。空的类型目录也不靠占位文件维持——目录缺失时 `index` 会补建，`audit` 会提示。

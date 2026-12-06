@@ -706,6 +706,11 @@ mem.mjs — mnemo 最小工具（零依赖，Node >= 18）
       另按 catalogs/系统参数「技能数量上限」提示超限。
       技能名取 frontmatter 的 name（与文件夹名无关）；仓库是权威源，本机是安装位。
 
+  env  status  <memory_dir> [--json]
+      列出环境基线 ref 的身份字段（标题 / HOSTNAME / OS / MACHINE_ID / review-after / 状态），
+      供 agent 与当前环境比对；只读，不采集、不改文件。--json 输出数组。
+      无环境基线 ref 时退出码 2。
+
   --help, -h, 无参数
       打印本说明。
 
@@ -749,6 +754,34 @@ audit 检查项：
 退出码：0 正常；1 audit 硬错误 / skills check 漂移；2 未知子命令 / 用法错误。
 `;
 
+// ---------- env status ----------
+function cmdEnvStatus(root, flag) {
+  if (!root || !existsSync(root)) { console.log("用法: mem.mjs env status <memory_dir> [--json]"); process.exitCode = 2; return; }
+  const { entries } = open(root);
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = [];
+  for (const e of entries) {
+    if (e.type !== "ref") continue;
+    const body = e.body || "";
+    if (!/HOSTNAME|MACHINE_ID/.test(body)) continue;
+    const cell = (name) => {
+      const m = body.match(new RegExp("^\\|\\s*" + name + "\\s*\\|([^|]*)\\|", "m"));
+      return m ? m[1].trim().replace(/`/g, "") : "";
+    };
+    const ra = e.fm["review-after"] || "";
+    const status = !ra ? "缺 review-after" : (String(ra) < today ? "过期" : "ok");
+    rows.push({ title: e.fm.title, hostname: cell("HOSTNAME"), os: cell("OS"), machine_id: cell("MACHINE_ID"), review_after: ra, status });
+  }
+  if (flag === "--json") console.log(JSON.stringify(rows, null, 2));
+  else if (!rows.length) console.log("无环境基线 ref（按 HOSTNAME/MACHINE_ID 识别）");
+  else {
+    console.log("| 标题 | HOSTNAME | OS | MACHINE_ID | review-after | 状态 |");
+    console.log("|---|---|---|---|---|---|");
+    for (const r of rows) console.log(`| ${r.title} | ${r.hostname} | ${r.os} | ${r.machine_id} | ${r.review_after || "-"} | ${r.status} |`);
+  }
+  if (!rows.length) process.exitCode = 2;
+}
+
 // ---------- main ----------
 const [cmd, a, b, c, d, e] = process.argv.slice(2);
 const guardRoot = (!cmd || cmd === "--help" || cmd === "-h" || cmd === "skills") ? null : a;
@@ -764,6 +797,7 @@ else if (cmd === "rename") cmdRename(a, b, c);
 else if (cmd === "relink") cmdRelink(a, b);
 else if (cmd === "delete") cmdDelete(a, b);
 else if (cmd === "restore") cmdRestore(a, b);
+else if (cmd === "env") (a === "status" ? cmdEnvStatus(b, c) : (console.log("用法: mem.mjs env status <memory_dir> [--json]"), process.exitCode = 2));
 else if (cmd === "trash") cmdTrash(a);
 else if (cmd === "okf") cmdOkfExport(a, b);
 else if (cmd === "skills") cmdSkills(b, a, c);

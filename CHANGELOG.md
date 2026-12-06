@@ -25,6 +25,7 @@
 
 - **英文版发布**：英文格式分发包；确认问句沿用类型标识符（`ref`/`cat` 括注届时定）。
 - **DSH 插件（纯显示层）**：命中查询统计（显示节约 token）、memory 查看界面、参数管理界面；卸载插件不影响 agent-mnemo 使用。
+- **环境基线（env status）**：新增 `mem env status`（只读列出环境 ref 的 HOSTNAME/OS/MACHINE_ID/复查状态）、技能 `mnemo-env`（ensure-exists 与冲突提示）、`引用规范` 补角色区分（基线=身份锚/配置=参数源 + `ENV_REF`）；环境基线 ref 改名并补 MACHINE_ID。
 - **引用规范（ref 单一语义与格式）**：新增 decision `引用规范`——对象不受限（三判据决定是否用 ref）、单一 schema + 节默认组合（环境对象默认参数表+现状）、`review-after` 环境/配置类必填（其他对象按能力留空并在 `source` 注明）；3 条环境 ref 已迁移为参数表。
 
 ### 原 0.5 计划（顺延，未实现）
